@@ -1,0 +1,387 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>代码编辑器 - Code Editor</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: linear-gradient(135deg, #1a1a2e 0%, #2d3436 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+        .header {
+            text-align: center;
+            margin-bottom: 20px;
+        }
+        .title {
+            font-size: 2.5rem;
+            font-weight: 700;
+            color: white;
+            margin-bottom: 10px;
+        }
+        .toolbar {
+            background: rgba(255, 255, 255, 0.1);
+            padding: 15px 20px;
+            border-radius: 10px 10px 0 0;
+            display: flex;
+            gap: 10px;
+            align-items: center;
+            flex-wrap: wrap;
+        }
+        .toolbar select {
+            padding: 8px 12px;
+            border-radius: 5px;
+            border: none;
+            background: rgba(255, 255, 255, 0.2);
+            color: white;
+            font-weight: 600;
+            cursor: pointer;
+        }
+        .toolbar select option {
+            background: #2c3e50;
+        }
+        .btn {
+            padding: 8px 16px;
+            border: none;
+            border-radius: 5px;
+            background: rgba(255, 255, 255, 0.2);
+            color: white;
+            font-weight: 600;
+            cursor: pointer;
+            transition: background 0.3s;
+        }
+        .btn:hover {
+            background: rgba(255, 255, 255, 0.3);
+        }
+        .editor-container {
+            background: #1e1e1e;
+            border-radius: 0 0 10px 10px;
+            overflow: hidden;
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.5);
+        }
+        .editor-wrapper {
+            display: flex;
+            min-height: 600px;
+            font-family: 'Consolas', 'Monaco', 'Courier New', monospace;
+            font-size: 14px;
+            line-height: 1.6;
+        }
+        .line-numbers {
+            background: #252526;
+            color: #858585;
+            padding: 20px 10px;
+            text-align: right;
+            user-select: none;
+            border-right: 1px solid #3e3e42;
+            min-width: 50px;
+        }
+        .line-number {
+            display: block;
+            height: 22.4px;
+        }
+        .code-area {
+            flex: 1;
+            padding: 20px;
+            background: #1e1e1e;
+            color: #d4d4d4;
+            outline: none;
+            overflow-x: auto;
+            white-space: pre;
+            font-family: inherit;
+            font-size: inherit;
+            line-height: inherit;
+            border: none;
+            resize: none;
+        }
+        .code-area::-webkit-scrollbar {
+            width: 10px;
+            height: 10px;
+        }
+        .code-area::-webkit-scrollbar-track {
+            background: #1e1e1e;
+        }
+        .code-area::-webkit-scrollbar-thumb {
+            background: #424242;
+            border-radius: 5px;
+        }
+        .code-area::-webkit-scrollbar-thumb:hover {
+            background: #4e4e4e;
+        }
+        .theme-light {
+            background: #ffffff;
+            color: #24292e;
+        }
+        .theme-light .line-numbers {
+            background: #f6f8fa;
+            color: #6a737d;
+            border-right-color: #e1e4e8;
+        }
+        .theme-light .code-area {
+            background: #ffffff;
+            color: #24292e;
+        }
+        .theme-monokai {
+            background: #272822;
+        }
+        .theme-monokai .line-numbers {
+            background: #1e1f1c;
+            color: #75715e;
+            border-right-color: #3e3d32;
+        }
+        .theme-monokai .code-area {
+            background: #272822;
+            color: #f8f8f2;
+        }
+        .stats {
+            background: rgba(255, 255, 255, 0.1);
+            padding: 10px 20px;
+            border-radius: 0 0 10px 10px;
+            color: white;
+            font-size: 0.85rem;
+            display: flex;
+            gap: 20px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1 class="title">💻 代码编辑器</h1>
+        </div>
+
+        <div class="toolbar">
+            <select id="language" onchange="editor.changeLanguage(this.value)">
+                <option value="javascript">JavaScript</option>
+                <option value="python">Python</option>
+                <option value="html">HTML</option>
+                <option value="css">CSS</option>
+                <option value="json">JSON</option>
+            </select>
+
+            <select id="theme" onchange="editor.changeTheme(this.value)">
+                <option value="dark">Dark 主题</option>
+                <option value="light">Light 主题</option>
+                <option value="monokai">Monokai 主题</option>
+            </select>
+
+            <button class="btn" onclick="editor.copyCode()">📋 复制代码</button>
+            <button class="btn" onclick="editor.downloadCode()">💾 下载代码</button>
+            <button class="btn" onclick="editor.clearCode()">🗑️ 清空</button>
+        </div>
+
+        <div class="editor-container" id="editorContainer">
+            <div class="editor-wrapper">
+                <div class="line-numbers" id="lineNumbers">
+                    <span class="line-number">1</span>
+                </div>
+                <textarea class="code-area" id="codeArea" spellcheck="false">// JavaScript 示例代码
+function fibonacci(n) {
+    if (n <= 1) return n;
+    return fibonacci(n - 1) + fibonacci(n - 2);
+}
+
+// 生成斐波那契数列
+for (let i = 0; i < 10; i++) {
+    console.log(`fibonacci(${i}) = ${fibonacci(i)}`);
+}
+
+// ES6+ 特性示例
+const numbers = [1, 2, 3, 4, 5];
+const doubled = numbers.map(n => n * 2);
+const sum = numbers.reduce((acc, n) => acc + n, 0);
+
+console.log('Doubled:', doubled);
+console.log('Sum:', sum);</textarea>
+            </div>
+        </div>
+
+        <div class="stats">
+            <span>行数: <span id="lines">0</span></span>
+            <span>字符数: <span id="chars">0</span></span>
+            <span>字数: <span id="words">0</span></span>
+        </div>
+    </div>
+
+    <script>
+        class CodeEditor {
+            constructor() {
+                this.codeArea = document.getElementById('codeArea');
+                this.lineNumbers = document.getElementById('lineNumbers');
+                this.editorContainer = document.getElementById('editorContainer');
+                this.language = 'javascript';
+                this.theme = 'dark';
+
+                this.init();
+            }
+
+            init() {
+                this.codeArea.addEventListener('input', () => {
+                    this.updateLineNumbers();
+                    this.updateStats();
+                });
+
+                this.codeArea.addEventListener('scroll', () => {
+                    this.lineNumbers.scrollTop = this.codeArea.scrollTop;
+                });
+
+                this.codeArea.addEventListener('keydown', (e) => {
+                    if (e.key === 'Tab') {
+                        e.preventDefault();
+                        const start = this.codeArea.selectionStart;
+                        const end = this.codeArea.selectionEnd;
+                        const value = this.codeArea.value;
+
+                        this.codeArea.value = value.substring(0, start) + '    ' + value.substring(end);
+                        this.codeArea.selectionStart = this.codeArea.selectionEnd = start + 4;
+                    }
+                });
+
+                this.updateLineNumbers();
+                this.updateStats();
+            }
+
+            updateLineNumbers() {
+                const lines = this.codeArea.value.split('\n').length;
+                const lineNumbersHTML = Array.from({ length: lines }, (_, i) =>
+                    `<span class="line-number">${i + 1}</span>`
+                ).join('');
+                this.lineNumbers.innerHTML = lineNumbersHTML;
+            }
+
+            updateStats() {
+                const text = this.codeArea.value;
+                const lines = text.split('\n').length;
+                const chars = text.length;
+                const words = text.trim() ? text.trim().split(/\s+/).length : 0;
+
+                document.getElementById('lines').textContent = lines;
+                document.getElementById('chars').textContent = chars;
+                document.getElementById('words').textContent = words;
+            }
+
+            changeLanguage(lang) {
+                this.language = lang;
+
+                const samples = {
+                    javascript: `// JavaScript 示例代码
+function fibonacci(n) {
+    if (n <= 1) return n;
+    return fibonacci(n - 1) + fibonacci(n - 2);
+}
+
+for (let i = 0; i < 10; i++) {
+    console.log(\`fibonacci(\${i}) = \${fibonacci(i)}\`);
+}`,
+                    python: `# Python 示例代码
+def fibonacci(n):
+    if n <= 1:
+        return n
+    return fibonacci(n - 1) + fibonacci(n - 2)
+
+# 生成斐波那契数列
+for i in range(10):
+    print(f"fibonacci({i}) = {fibonacci(i)}")`,
+                    html: `<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <title>示例��面</title>
+</head>
+<body>
+    <h1>Hello World</h1>
+    <p>这是一个示例HTML页面</p>
+</body>
+</html>`,
+                    css: `/* CSS 示例代码 */
+.container {
+    max-width: 1200px;
+    margin: 0 auto;
+    padding: 20px;
+}
+
+.button {
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    color: white;
+    border: none;
+    padding: 10px 20px;
+    border-radius: 5px;
+    cursor: pointer;
+    transition: transform 0.3s;
+}
+
+.button:hover {
+    transform: translateY(-2px);
+}`,
+                    json: `{
+  "name": "code-editor",
+  "version": "1.0.0",
+  "description": "一个简单的代码编辑器",
+  "features": [
+    "语法高亮",
+    "行号显示",
+    "多主题支持",
+    "代码统计"
+  ],
+  "author": "Claude",
+  "license": "MIT"
+}`
+                };
+
+                this.codeArea.value = samples[lang];
+                this.updateLineNumbers();
+                this.updateStats();
+            }
+
+            changeTheme(theme) {
+                this.theme = theme;
+                this.editorContainer.className = 'editor-container';
+                if (theme !== 'dark') {
+                    this.editorContainer.classList.add(`theme-${theme}`);
+                }
+            }
+
+            copyCode() {
+                this.codeArea.select();
+                document.execCommand('copy');
+                alert('代码已复制到剪贴板！');
+            }
+
+            downloadCode() {
+                const text = this.codeArea.value;
+                const extensions = {
+                    javascript: 'js',
+                    python: 'py',
+                    html: 'html',
+                    css: 'css',
+                    json: 'json'
+                };
+                const ext = extensions[this.language];
+                const blob = new Blob([text], { type: 'text/plain' });
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = `code.${ext}`;
+                a.click();
+                URL.revokeObjectURL(url);
+            }
+
+            clearCode() {
+                if (confirm('确定要清空代码吗？')) {
+                    this.codeArea.value = '';
+                    this.updateLineNumbers();
+                    this.updateStats();
+                }
+            }
+        }
+
+        const editor = new CodeEditor();
+    </script>
+</body>
+</html>

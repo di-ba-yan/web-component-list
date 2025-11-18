@@ -1,0 +1,234 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>3D相册 - 3D Gallery</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: linear-gradient(135deg, #1a1a2e 0%, #0f3460 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+            overflow: hidden;
+        }
+        .container {
+            max-width: 1200px;
+            width: 100%;
+        }
+        .title {
+            text-align: center;
+            font-size: 3rem;
+            font-weight: 700;
+            color: white;
+            margin-bottom: 50px;
+            text-shadow: 0 4px 8px rgba(0, 0, 0, 0.3);
+        }
+        .gallery-container {
+            perspective: 1200px;
+            height: 400px;
+            position: relative;
+        }
+        .gallery {
+            width: 100%;
+            height: 100%;
+            position: absolute;
+            transform-style: preserve-3d;
+            transition: transform 1s;
+        }
+        .item {
+            position: absolute;
+            width: 300px;
+            height: 300px;
+            left: 50%;
+            top: 50%;
+            margin-left: -150px;
+            margin-top: -150px;
+            background: white;
+            border-radius: 10px;
+            overflow: hidden;
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.5);
+            transition: all 0.5s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 5rem;
+        }
+        .item:hover {
+            box-shadow: 0 15px 50px rgba(255, 255, 255, 0.3);
+        }
+        .controls {
+            text-align: center;
+            margin-top: 50px;
+            display: flex;
+            justify-content: center;
+            gap: 20px;
+        }
+        .btn {
+            padding: 15px 40px;
+            border: none;
+            border-radius: 50px;
+            background: rgba(255, 255, 255, 0.2);
+            color: white;
+            font-size: 1.2rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+            backdrop-filter: blur(10px);
+        }
+        .btn:hover {
+            background: rgba(255, 255, 255, 0.3);
+            transform: translateY(-2px);
+        }
+        .btn:active {
+            transform: translateY(0);
+        }
+        .info {
+            text-align: center;
+            color: rgba(255, 255, 255, 0.7);
+            margin-top: 30px;
+            font-size: 1rem;
+        }
+        .auto-rotate {
+            margin-top: 20px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 10px;
+            color: white;
+        }
+        .auto-rotate input {
+            width: 20px;
+            height: 20px;
+            cursor: pointer;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1 class="title">🎡 3D环形相册</h1>
+
+        <div class="gallery-container">
+            <div class="gallery" id="gallery"></div>
+        </div>
+
+        <div class="controls">
+            <button class="btn" onclick="gallery.prev()">⬅ 上一张</button>
+            <button class="btn" onclick="gallery.next()">下一张 ➡</button>
+        </div>
+
+        <div class="auto-rotate">
+            <input type="checkbox" id="autoRotate" onchange="gallery.toggleAutoRotate(this.checked)">
+            <label for="autoRotate">自动旋转</label>
+        </div>
+
+        <div class="info">点击按钮或使用方向键切换照片</div>
+    </div>
+
+    <script>
+        class Gallery3D {
+            constructor() {
+                this.gallery = document.getElementById('gallery');
+                this.items = [];
+                this.currentIndex = 0;
+                this.itemCount = 8;
+                this.angleUnit = 360 / this.itemCount;
+                this.radius = 400;
+                this.autoRotateInterval = null;
+
+                this.init();
+            }
+
+            init() {
+                // 创建图片项
+                const emojis = ['🎨', '🎭', '🎪', '🎬', '🎮', '🎯', '🎲', '🎸'];
+                const colors = [
+                    'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
+                    'linear-gradient(135deg, #f093fb 0%, #f5576c 100%)',
+                    'linear-gradient(135deg, #4facfe 0%, #00f2fe 100%)',
+                    'linear-gradient(135deg, #43e97b 0%, #38f9d7 100%)',
+                    'linear-gradient(135deg, #fa709a 0%, #fee140 100%)',
+                    'linear-gradient(135deg, #30cfd0 0%, #330867 100%)',
+                    'linear-gradient(135deg, #a8edea 0%, #fed6e3 100%)',
+                    'linear-gradient(135deg, #ff9a9e 0%, #fecfef 100%)'
+                ];
+
+                for (let i = 0; i < this.itemCount; i++) {
+                    const item = document.createElement('div');
+                    item.className = 'item';
+                    item.textContent = emojis[i];
+                    item.style.background = colors[i];
+                    this.gallery.appendChild(item);
+                    this.items.push(item);
+                }
+
+                this.updateGallery();
+
+                // 键盘控制
+                document.addEventListener('keydown', (e) => {
+                    if (e.key === 'ArrowLeft') this.prev();
+                    if (e.key === 'ArrowRight') this.next();
+                });
+            }
+
+            updateGallery() {
+                this.items.forEach((item, index) => {
+                    const angle = this.angleUnit * index - this.currentIndex * this.angleUnit;
+                    const radian = angle * Math.PI / 180;
+
+                    const x = Math.sin(radian) * this.radius;
+                    const z = Math.cos(radian) * this.radius - this.radius;
+
+                    const scale = (z + this.radius) / (this.radius * 2);
+                    const opacity = scale;
+
+                    item.style.transform = `
+                        translateX(${x}px)
+                        translateZ(${z}px)
+                        rotateY(${-angle}deg)
+                        scale(${scale})
+                    `;
+                    item.style.opacity = opacity;
+                    item.style.zIndex = Math.floor(scale * 100);
+
+                    // 中心项高亮
+                    if (index === this.currentIndex) {
+                        item.style.filter = 'brightness(1.2)';
+                    } else {
+                        item.style.filter = 'brightness(0.8)';
+                    }
+                });
+            }
+
+            next() {
+                this.currentIndex = (this.currentIndex + 1) % this.itemCount;
+                this.updateGallery();
+            }
+
+            prev() {
+                this.currentIndex = (this.currentIndex - 1 + this.itemCount) % this.itemCount;
+                this.updateGallery();
+            }
+
+            toggleAutoRotate(enabled) {
+                if (enabled) {
+                    this.autoRotateInterval = setInterval(() => {
+                        this.next();
+                    }, 2000);
+                } else {
+                    if (this.autoRotateInterval) {
+                        clearInterval(this.autoRotateInterval);
+                        this.autoRotateInterval = null;
+                    }
+                }
+            }
+        }
+
+        const gallery = new Gallery3D();
+    </script>
+</body>
+</html>
