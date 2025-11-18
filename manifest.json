@@ -1,0 +1,27 @@
+{
+  "name": "精品Web组件库 - 第九宴",
+  "short_name": "Web组件库",
+  "description": "61个精美实用的原生JavaScript组件库",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#f5f7fa",
+  "theme_color": "#3498db",
+  "orientation": "any",
+  "icons": [
+    {
+      "src": "favicon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "favicon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ],
+  "categories": ["development", "education", "utilities"],
+  "lang": "zh-CN",
+  "dir": "ltr"
+}
