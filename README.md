@@ -1,6 +1,6 @@
 # 🎨 精品Web组件库
 
-一个包含 63 个实用、美观、功能完整的原生 Web 组件集合。所有组件均使用纯 HTML/CSS/JavaScript 实现，98% 零依赖。
+一个包含 61 个实用、美观、功能完整的原生 Web 组件集合。所有组件均使用纯 HTML/CSS/JavaScript 实现，98% 零依赖。
 
 **在线预览**: [https://web.component.ninthfeast.com](https://web.component.ninthfeast.com)
 
@@ -333,23 +333,13 @@
 - **功能**: 消息气泡，表情选择，输入提示，自动回复
 - **场景**: 聊天应用、客服系统、即时通讯
 
-### 🛠️ 工具类 (3个)
+### 🛠️ 工具类 (1个)
 
 #### 61. 📱 二维码生成器 (QRCode Generator)
 - **路径**: `qrcode-generator/index.html`
 - **功能**: 文本转二维码，尺寸调节，下载保存
 - **场景**: 链接分享、名片制作、支付码
 - **依赖**: qrcode.js
-
-#### 62. 🖼️ 头像裁剪器 (Avatar Cropper)
-- **路径**: `image-cropper/index.html`
-- **功能**: 圆形/方形裁剪，缩放，预览，导出
-- **场景**: 头像上传、图片编辑、证件照
-
-#### 63. 🎨 画板工具 (Drawing Board)
-- **路径**: `drawing-board/index.html`
-- **功能**: 画笔工具，颜色选择，橡皮擦，导出
-- **场景**: 涂鸦板、签名、手写笔记
 
 ---
 
