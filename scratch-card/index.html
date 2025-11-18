@@ -1,0 +1,406 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>刮刮卡 - Scratch Card</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+        .container {
+            text-align: center;
+            max-width: 600px;
+            width: 100%;
+        }
+        .header {
+            color: white;
+            margin-bottom: 30px;
+        }
+        .title {
+            font-size: 2.5rem;
+            font-weight: 700;
+            margin-bottom: 10px;
+        }
+        .subtitle {
+            font-size: 1.1rem;
+            opacity: 0.9;
+        }
+        .card-container {
+            background: white;
+            border-radius: 20px;
+            padding: 30px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+        }
+        .scratch-wrapper {
+            position: relative;
+            width: 100%;
+            max-width: 400px;
+            height: 300px;
+            margin: 0 auto;
+            border-radius: 15px;
+            overflow: hidden;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
+        }
+        .prize-content {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 20px;
+        }
+        .prize-icon {
+            font-size: 5rem;
+            margin-bottom: 20px;
+            animation: float 3s ease-in-out infinite;
+        }
+        @keyframes float {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-10px); }
+        }
+        .prize-text {
+            font-size: 2rem;
+            font-weight: 700;
+            margin-bottom: 10px;
+        }
+        .prize-subtitle {
+            font-size: 1.2rem;
+            opacity: 0.9;
+        }
+        canvas {
+            position: absolute;
+            top: 0;
+            left: 0;
+            cursor: grab;
+        }
+        canvas:active {
+            cursor: grabbing;
+        }
+        .progress-bar {
+            margin-top: 20px;
+            background: #f0f0f0;
+            border-radius: 10px;
+            overflow: hidden;
+        }
+        .progress-fill {
+            height: 30px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            transition: width 0.3s ease;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-weight: 600;
+            font-size: 0.9rem;
+        }
+        .controls {
+            margin-top: 20px;
+            display: flex;
+            gap: 10px;
+            justify-content: center;
+        }
+        .btn {
+            padding: 12px 24px;
+            border: none;
+            border-radius: 8px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+        .btn-primary {
+            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+            color: white;
+        }
+        .btn-secondary {
+            background: #e0e0e0;
+            color: #555;
+        }
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.2);
+        }
+        .info-box {
+            margin-top: 20px;
+            padding: 15px;
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(10px);
+            border-radius: 10px;
+            color: white;
+            font-size: 0.9rem;
+            line-height: 1.6;
+        }
+        .prizes-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 15px;
+            margin-top: 20px;
+        }
+        .prize-option {
+            padding: 15px;
+            background: #f8f9fa;
+            border-radius: 10px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            border: 2px solid transparent;
+        }
+        .prize-option:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.1);
+        }
+        .prize-option.selected {
+            border-color: #667eea;
+            background: #e3f2fd;
+        }
+        .prize-option-icon {
+            font-size: 2rem;
+            margin-bottom: 5px;
+        }
+        .prize-option-text {
+            font-size: 0.9rem;
+            font-weight: 600;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1 class="title">🎁 刮刮卡</h1>
+            <p class="subtitle">用鼠标或手指刮开涂层看看你中了什么</p>
+        </div>
+
+        <div class="card-container">
+            <div class="prizes-grid">
+                <div class="prize-option" data-prize="一等奖" data-icon="🏆" data-subtitle="iPhone 15 Pro">
+                    <div class="prize-option-icon">🏆</div>
+                    <div class="prize-option-text">一等奖</div>
+                </div>
+                <div class="prize-option" data-prize="二等奖" data-icon="💎" data-subtitle="iPad Air">
+                    <div class="prize-option-icon">💎</div>
+                    <div class="prize-option-text">二等奖</div>
+                </div>
+                <div class="prize-option" data-prize="三等奖" data-icon="🎮" data-subtitle="游戏手柄">
+                    <div class="prize-option-icon">🎮</div>
+                    <div class="prize-option-text">三等奖</div>
+                </div>
+                <div class="prize-option selected" data-prize="幸运奖" data-icon="🎉" data-subtitle="谢谢参与！">
+                    <div class="prize-option-icon">🎉</div>
+                    <div class="prize-option-text">幸运奖</div>
+                </div>
+                <div class="prize-option" data-prize="特别奖" data-icon="🌟" data-subtitle="现金红包">
+                    <div class="prize-option-icon">🌟</div>
+                    <div class="prize-option-text">特别奖</div>
+                </div>
+                <div class="prize-option" data-prize="神秘奖" data-icon="❓" data-subtitle="神秘大礼">
+                    <div class="prize-option-icon">❓</div>
+                    <div class="prize-option-text">神秘奖</div>
+                </div>
+            </div>
+
+            <div class="scratch-wrapper" id="scratchWrapper">
+                <div class="prize-content" id="prizeContent">
+                    <div class="prize-icon" id="prizeIcon">🎉</div>
+                    <div class="prize-text" id="prizeText">幸运奖</div>
+                    <div class="prize-subtitle" id="prizeSubtitle">谢谢参与！</div>
+                </div>
+                <canvas id="scratchCanvas"></canvas>
+            </div>
+
+            <div class="progress-bar">
+                <div class="progress-fill" id="progressFill" style="width: 0%">0%</div>
+            </div>
+
+            <div class="controls">
+                <button class="btn btn-primary" id="resetBtn">重新刮奖</button>
+                <button class="btn btn-secondary" id="revealBtn">直接揭晓</button>
+            </div>
+        </div>
+
+        <div class="info-box">
+            💡 提示：<br>
+            • 用鼠标或手指刮开涂层<br>
+            • 刮开超过50%即可看到完整奖品<br>
+            • 点击上方选择不同奖品
+        </div>
+    </div>
+
+    <script>
+        class ScratchCard {
+            constructor() {
+                this.canvas = document.getElementById('scratchCanvas');
+                this.ctx = this.canvas.getContext('2d');
+                this.wrapper = document.getElementById('scratchWrapper');
+                this.isScratching = false;
+                this.scratchedPixels = 0;
+                this.totalPixels = 0;
+
+                this.setupCanvas();
+                this.drawCover();
+                this.setupEvents();
+            }
+
+            setupCanvas() {
+                const rect = this.wrapper.getBoundingClientRect();
+                this.canvas.width = rect.width;
+                this.canvas.height = rect.height;
+            }
+
+            drawCover() {
+                // 绘制渐变背景
+                const gradient = this.ctx.createLinearGradient(0, 0, this.canvas.width, this.canvas.height);
+                gradient.addColorStop(0, '#c0c0c0');
+                gradient.addColorStop(1, '#a0a0a0');
+                this.ctx.fillStyle = gradient;
+                this.ctx.fillRect(0, 0, this.canvas.width, this.canvas.height);
+
+                // 添加纹理效果
+                this.ctx.fillStyle = 'rgba(255, 255, 255, 0.1)';
+                for (let i = 0; i < 100; i++) {
+                    const x = Math.random() * this.canvas.width;
+                    const y = Math.random() * this.canvas.height;
+                    this.ctx.fillRect(x, y, 2, 2);
+                }
+
+                // 添加文字
+                this.ctx.fillStyle = 'rgba(255, 255, 255, 0.8)';
+                this.ctx.font = 'bold 24px Arial';
+                this.ctx.textAlign = 'center';
+                this.ctx.textBaseline = 'middle';
+                this.ctx.fillText('刮开看看', this.canvas.width / 2, this.canvas.height / 2);
+
+                // 计算总像素
+                this.totalPixels = this.canvas.width * this.canvas.height;
+                this.scratchedPixels = 0;
+            }
+
+            setupEvents() {
+                // 鼠标事件
+                this.canvas.addEventListener('mousedown', (e) => this.startScratch(e));
+                this.canvas.addEventListener('mousemove', (e) => this.scratch(e));
+                this.canvas.addEventListener('mouseup', () => this.endScratch());
+                this.canvas.addEventListener('mouseleave', () => this.endScratch());
+
+                // 触摸事件
+                this.canvas.addEventListener('touchstart', (e) => {
+                    e.preventDefault();
+                    this.startScratch(e.touches[0]);
+                });
+                this.canvas.addEventListener('touchmove', (e) => {
+                    e.preventDefault();
+                    this.scratch(e.touches[0]);
+                });
+                this.canvas.addEventListener('touchend', () => this.endScratch());
+            }
+
+            getMousePos(e) {
+                const rect = this.canvas.getBoundingClientRect();
+                return {
+                    x: e.clientX - rect.left,
+                    y: e.clientY - rect.top
+                };
+            }
+
+            startScratch(e) {
+                this.isScratching = true;
+                this.scratch(e);
+            }
+
+            scratch(e) {
+                if (!this.isScratching) return;
+
+                const pos = this.getMousePos(e);
+
+                // 使用 destination-out 实现刮除效果
+                this.ctx.globalCompositeOperation = 'destination-out';
+                this.ctx.beginPath();
+                this.ctx.arc(pos.x, pos.y, 20, 0, Math.PI * 2);
+                this.ctx.fill();
+
+                // 计算刮开百分比
+                this.calculateProgress();
+            }
+
+            endScratch() {
+                this.isScratching = false;
+            }
+
+            calculateProgress() {
+                const imageData = this.ctx.getImageData(0, 0, this.canvas.width, this.canvas.height);
+                let transparentPixels = 0;
+
+                for (let i = 3; i < imageData.data.length; i += 4) {
+                    if (imageData.data[i] < 128) {
+                        transparentPixels++;
+                    }
+                }
+
+                const percentage = Math.floor((transparentPixels / this.totalPixels) * 100);
+                this.updateProgress(percentage);
+
+                // 如果刮开超过70%，自动清除剩余部分
+                if (percentage > 70) {
+                    this.revealAll();
+                }
+            }
+
+            updateProgress(percentage) {
+                const progressFill = document.getElementById('progressFill');
+                progressFill.style.width = percentage + '%';
+                progressFill.textContent = percentage + '%';
+            }
+
+            revealAll() {
+                this.ctx.clearRect(0, 0, this.canvas.width, this.canvas.height);
+                this.updateProgress(100);
+            }
+
+            reset() {
+                this.ctx.globalCompositeOperation = 'source-over';
+                this.drawCover();
+                this.updateProgress(0);
+            }
+        }
+
+        // 初始化
+        let scratchCard = new ScratchCard();
+
+        // 奖品选择
+        document.querySelectorAll('.prize-option').forEach(option => {
+            option.addEventListener('click', () => {
+                document.querySelectorAll('.prize-option').forEach(opt => opt.classList.remove('selected'));
+                option.classList.add('selected');
+
+                document.getElementById('prizeIcon').textContent = option.dataset.icon;
+                document.getElementById('prizeText').textContent = option.dataset.prize;
+                document.getElementById('prizeSubtitle').textContent = option.dataset.subtitle;
+            });
+        });
+
+        // 按钮事件
+        document.getElementById('resetBtn').addEventListener('click', () => {
+            scratchCard.reset();
+        });
+
+        document.getElementById('revealBtn').addEventListener('click', () => {
+            scratchCard.revealAll();
+        });
+
+        // 响应窗口大小变化
+        window.addEventListener('resize', () => {
+            scratchCard.setupCanvas();
+            scratchCard.reset();
+        });
+    </script>
+</body>
+</html>

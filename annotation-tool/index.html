@@ -1,0 +1,663 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>画布标注工具 - Annotation Tool</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+            background: #f5f7fa;
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+
+        .header {
+            background: white;
+            border-radius: 10px;
+            padding: 20px 30px;
+            margin-bottom: 20px;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 15px;
+        }
+
+        .title {
+            font-size: 1.8rem;
+            font-weight: 700;
+            color: #2c3e50;
+        }
+
+        .header-actions {
+            display: flex;
+            gap: 10px;
+        }
+
+        .btn {
+            padding: 10px 20px;
+            border: none;
+            border-radius: 6px;
+            font-size: 0.95rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .btn-primary {
+            background: #e67e22;
+            color: white;
+        }
+
+        .btn-primary:hover {
+            background: #d35400;
+            transform: translateY(-1px);
+        }
+
+        .btn-secondary {
+            background: #3498db;
+            color: white;
+        }
+
+        .btn-secondary:hover {
+            background: #2980b9;
+        }
+
+        .btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        .editor-layout {
+            display: grid;
+            grid-template-columns: 250px 1fr;
+            gap: 20px;
+        }
+
+        .toolbar {
+            background: white;
+            border-radius: 10px;
+            padding: 20px;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+            height: fit-content;
+        }
+
+        .toolbar-section {
+            margin-bottom: 25px;
+        }
+
+        .toolbar-section:last-child {
+            margin-bottom: 0;
+        }
+
+        .toolbar-title {
+            font-size: 1rem;
+            font-weight: 700;
+            color: #2c3e50;
+            margin-bottom: 12px;
+            padding-bottom: 8px;
+            border-bottom: 2px solid #ecf0f1;
+        }
+
+        .tool-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 8px;
+        }
+
+        .tool-btn {
+            padding: 12px;
+            border: 2px solid #ecf0f1;
+            border-radius: 6px;
+            background: white;
+            cursor: pointer;
+            font-size: 1.5rem;
+            text-align: center;
+            transition: all 0.3s ease;
+        }
+
+        .tool-btn:hover {
+            background: #ecf0f1;
+            transform: translateY(-2px);
+        }
+
+        .tool-btn.active {
+            background: #e67e22;
+            color: white;
+            border-color: #d35400;
+        }
+
+        .color-palette {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 8px;
+        }
+
+        .color-btn {
+            width: 100%;
+            height: 40px;
+            border: 3px solid transparent;
+            border-radius: 6px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .color-btn:hover {
+            transform: scale(1.1);
+        }
+
+        .color-btn.active {
+            border-color: #2c3e50;
+            transform: scale(1.15);
+        }
+
+        .slider-group {
+            margin-bottom: 15px;
+        }
+
+        .slider-label {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 8px;
+            font-size: 0.9rem;
+            color: #2c3e50;
+            font-weight: 600;
+        }
+
+        .slider {
+            width: 100%;
+            -webkit-appearance: none;
+            appearance: none;
+            height: 6px;
+            border-radius: 3px;
+            background: #ecf0f1;
+            outline: none;
+        }
+
+        .slider::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 18px;
+            height: 18px;
+            border-radius: 50%;
+            background: #e67e22;
+            cursor: pointer;
+        }
+
+        .slider::-moz-range-thumb {
+            width: 18px;
+            height: 18px;
+            border-radius: 50%;
+            background: #e67e22;
+            cursor: pointer;
+            border: none;
+        }
+
+        .canvas-wrapper {
+            background: white;
+            border-radius: 10px;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+            overflow: hidden;
+        }
+
+        .canvas-container {
+            position: relative;
+            width: 100%;
+            height: 700px;
+            overflow: auto;
+            background: #ecf0f1;
+        }
+
+        .canvas {
+            display: block;
+            cursor: crosshair;
+        }
+
+        .upload-area {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            text-align: center;
+            pointer-events: none;
+        }
+
+        .upload-icon {
+            font-size: 4rem;
+            color: #bdc3c7;
+            margin-bottom: 15px;
+        }
+
+        .upload-text {
+            color: #7f8c8d;
+            font-size: 1.1rem;
+        }
+
+        .file-input {
+            display: none;
+        }
+
+        .info-bar {
+            background: #ecf0f1;
+            padding: 15px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .info-item {
+            color: #2c3e50;
+            font-size: 0.9rem;
+        }
+
+        .info-item strong {
+            font-weight: 700;
+        }
+
+        @media (max-width: 1024px) {
+            .editor-layout {
+                grid-template-columns: 1fr;
+            }
+
+            .toolbar {
+                display: grid;
+                grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+                gap: 15px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1 class="title">画布标注工具</h1>
+            <div class="header-actions">
+                <button class="btn btn-secondary" id="uploadBtn">📁 上传图片</button>
+                <button class="btn btn-secondary" id="undoBtn" disabled>↶ 撤销</button>
+                <button class="btn btn-secondary" id="clearBtn">🗑 清空</button>
+                <button class="btn btn-primary" id="saveBtn" disabled>💾 保存</button>
+            </div>
+        </div>
+
+        <div class="editor-layout">
+            <div class="toolbar">
+                <div class="toolbar-section">
+                    <div class="toolbar-title">标注工具</div>
+                    <div class="tool-grid">
+                        <div class="tool-btn active" data-tool="pen" title="画笔">✏️</div>
+                        <div class="tool-btn" data-tool="arrow" title="箭头">➡️</div>
+                        <div class="tool-btn" data-tool="rect" title="矩形">▭</div>
+                        <div class="tool-btn" data-tool="circle" title="圆形">○</div>
+                        <div class="tool-btn" data-tool="text" title="文字">T</div>
+                        <div class="tool-btn" data-tool="eraser" title="橡皮擦">🧹</div>
+                    </div>
+                </div>
+
+                <div class="toolbar-section">
+                    <div class="toolbar-title">颜色</div>
+                    <div class="color-palette">
+                        <div class="color-btn active" data-color="#e74c3c" style="background: #e74c3c;"></div>
+                        <div class="color-btn" data-color="#e67e22" style="background: #e67e22;"></div>
+                        <div class="color-btn" data-color="#3498db" style="background: #3498db;"></div>
+                        <div class="color-btn" data-color="#2ecc71" style="background: #2ecc71;"></div>
+                        <div class="color-btn" data-color="#f39c12" style="background: #f39c12;"></div>
+                        <div class="color-btn" data-color="#9b59b6" style="background: #9b59b6;"></div>
+                        <div class="color-btn" data-color="#000000" style="background: #000000;"></div>
+                        <div class="color-btn" data-color="#ffffff" style="background: #ffffff; border: 1px solid #bdc3c7;"></div>
+                    </div>
+                </div>
+
+                <div class="toolbar-section">
+                    <div class="slider-group">
+                        <div class="slider-label">
+                            <span>线条粗细</span>
+                            <span id="lineWidthValue">3</span>
+                        </div>
+                        <input type="range" class="slider" id="lineWidth" min="1" max="20" value="3">
+                    </div>
+                    <div class="slider-group">
+                        <div class="slider-label">
+                            <span>字体大小</span>
+                            <span id="fontSizeValue">20</span>
+                        </div>
+                        <input type="range" class="slider" id="fontSize" min="12" max="60" value="20">
+                    </div>
+                </div>
+            </div>
+
+            <div class="canvas-wrapper">
+                <div class="canvas-container" id="canvasContainer">
+                    <canvas id="canvas"></canvas>
+                    <div class="upload-area" id="uploadArea">
+                        <div class="upload-icon">📷</div>
+                        <div class="upload-text">点击上传图片开始标注</div>
+                    </div>
+                </div>
+                <div class="info-bar">
+                    <div class="info-item">
+                        <strong>工具:</strong> <span id="currentTool">画笔</span>
+                    </div>
+                    <div class="info-item">
+                        <strong>标注数:</strong> <span id="annotationCount">0</span>
+                    </div>
+                    <div class="info-item" id="imageInfo"></div>
+                </div>
+            </div>
+        </div>
+
+        <input type="file" class="file-input" id="fileInput" accept="image/*">
+    </div>
+
+    <script>
+        class AnnotationTool {
+            constructor() {
+                this.canvas = document.getElementById('canvas');
+                this.ctx = this.canvas.getContext('2d');
+                this.currentTool = 'pen';
+                this.currentColor = '#e74c3c';
+                this.lineWidth = 3;
+                this.fontSize = 20;
+                this.isDrawing = false;
+                this.startX = 0;
+                this.startY = 0;
+                this.backgroundImage = null;
+                this.annotations = [];
+                this.tempAnnotation = null;
+
+                this.initEventListeners();
+            }
+
+            initEventListeners() {
+                // Upload button
+                document.getElementById('uploadBtn').addEventListener('click', () => {
+                    document.getElementById('fileInput').click();
+                });
+
+                document.getElementById('fileInput').addEventListener('change', (e) => {
+                    this.loadImage(e.target.files[0]);
+                });
+
+                // Tool selection
+                document.querySelectorAll('.tool-btn').forEach(btn => {
+                    btn.addEventListener('click', (e) => {
+                        document.querySelectorAll('.tool-btn').forEach(b => b.classList.remove('active'));
+                        e.currentTarget.classList.add('active');
+                        this.currentTool = e.currentTarget.dataset.tool;
+                        this.updateToolDisplay();
+                    });
+                });
+
+                // Color selection
+                document.querySelectorAll('.color-btn').forEach(btn => {
+                    btn.addEventListener('click', (e) => {
+                        document.querySelectorAll('.color-btn').forEach(b => b.classList.remove('active'));
+                        e.currentTarget.classList.add('active');
+                        this.currentColor = e.currentTarget.dataset.color;
+                    });
+                });
+
+                // Line width
+                document.getElementById('lineWidth').addEventListener('input', (e) => {
+                    this.lineWidth = parseInt(e.target.value);
+                    document.getElementById('lineWidthValue').textContent = this.lineWidth;
+                });
+
+                // Font size
+                document.getElementById('fontSize').addEventListener('input', (e) => {
+                    this.fontSize = parseInt(e.target.value);
+                    document.getElementById('fontSizeValue').textContent = this.fontSize;
+                });
+
+                // Canvas events
+                this.canvas.addEventListener('mousedown', (e) => this.startDrawing(e));
+                this.canvas.addEventListener('mousemove', (e) => this.draw(e));
+                this.canvas.addEventListener('mouseup', () => this.stopDrawing());
+                this.canvas.addEventListener('mouseleave', () => this.stopDrawing());
+
+                // Action buttons
+                document.getElementById('undoBtn').addEventListener('click', () => this.undo());
+                document.getElementById('clearBtn').addEventListener('click', () => this.clear());
+                document.getElementById('saveBtn').addEventListener('click', () => this.save());
+            }
+
+            loadImage(file) {
+                if (!file) return;
+
+                const reader = new FileReader();
+                reader.onload = (e) => {
+                    const img = new Image();
+                    img.onload = () => {
+                        this.backgroundImage = img;
+                        this.canvas.width = img.width;
+                        this.canvas.height = img.height;
+                        this.redraw();
+                        document.getElementById('uploadArea').style.display = 'none';
+                        document.getElementById('saveBtn').disabled = false;
+                        document.getElementById('imageInfo').textContent =
+                            `图片尺寸: ${img.width} × ${img.height}px`;
+                    };
+                    img.src = e.target.result;
+                };
+                reader.readAsDataURL(file);
+            }
+
+            getMousePos(e) {
+                const rect = this.canvas.getBoundingClientRect();
+                return {
+                    x: e.clientX - rect.left,
+                    y: e.clientY - rect.top
+                };
+            }
+
+            startDrawing(e) {
+                this.isDrawing = true;
+                const pos = this.getMousePos(e);
+                this.startX = pos.x;
+                this.startY = pos.y;
+
+                if (this.currentTool === 'pen') {
+                    this.tempAnnotation = {
+                        type: 'pen',
+                        color: this.currentColor,
+                        width: this.lineWidth,
+                        points: [pos]
+                    };
+                } else if (this.currentTool === 'text') {
+                    const text = prompt('输入文字:');
+                    if (text) {
+                        this.annotations.push({
+                            type: 'text',
+                            x: pos.x,
+                            y: pos.y,
+                            text: text,
+                            color: this.currentColor,
+                            fontSize: this.fontSize
+                        });
+                        this.redraw();
+                        this.updateAnnotationCount();
+                    }
+                    this.isDrawing = false;
+                }
+            }
+
+            draw(e) {
+                if (!this.isDrawing) return;
+
+                const pos = this.getMousePos(e);
+
+                if (this.currentTool === 'pen') {
+                    this.tempAnnotation.points.push(pos);
+                    this.redraw();
+                    this.drawPenStroke(this.tempAnnotation);
+                } else if (this.currentTool === 'eraser') {
+                    this.erase(pos);
+                } else {
+                    this.redraw();
+                    this.drawPreview(pos);
+                }
+            }
+
+            drawPreview(endPos) {
+                this.ctx.strokeStyle = this.currentColor;
+                this.ctx.lineWidth = this.lineWidth;
+                this.ctx.fillStyle = this.currentColor;
+
+                if (this.currentTool === 'arrow') {
+                    this.drawArrow(this.startX, this.startY, endPos.x, endPos.y);
+                } else if (this.currentTool === 'rect') {
+                    const width = endPos.x - this.startX;
+                    const height = endPos.y - this.startY;
+                    this.ctx.strokeRect(this.startX, this.startY, width, height);
+                } else if (this.currentTool === 'circle') {
+                    const radius = Math.sqrt(
+                        Math.pow(endPos.x - this.startX, 2) +
+                        Math.pow(endPos.y - this.startY, 2)
+                    );
+                    this.ctx.beginPath();
+                    this.ctx.arc(this.startX, this.startY, radius, 0, Math.PI * 2);
+                    this.ctx.stroke();
+                }
+            }
+
+            stopDrawing() {
+                if (!this.isDrawing) return;
+                this.isDrawing = false;
+
+                if (this.currentTool === 'pen' && this.tempAnnotation) {
+                    this.annotations.push(this.tempAnnotation);
+                    this.tempAnnotation = null;
+                    this.updateAnnotationCount();
+                } else if (['arrow', 'rect', 'circle'].includes(this.currentTool)) {
+                    // Save the annotation
+                    this.updateAnnotationCount();
+                }
+
+                document.getElementById('undoBtn').disabled = false;
+            }
+
+            drawArrow(fromX, fromY, toX, toY) {
+                const headlen = 15;
+                const angle = Math.atan2(toY - fromY, toX - fromX);
+
+                this.ctx.beginPath();
+                this.ctx.moveTo(fromX, fromY);
+                this.ctx.lineTo(toX, toY);
+                this.ctx.stroke();
+
+                this.ctx.beginPath();
+                this.ctx.moveTo(toX, toY);
+                this.ctx.lineTo(
+                    toX - headlen * Math.cos(angle - Math.PI / 6),
+                    toY - headlen * Math.sin(angle - Math.PI / 6)
+                );
+                this.ctx.moveTo(toX, toY);
+                this.ctx.lineTo(
+                    toX - headlen * Math.cos(angle + Math.PI / 6),
+                    toY - headlen * Math.sin(angle + Math.PI / 6)
+                );
+                this.ctx.stroke();
+            }
+
+            drawPenStroke(annotation) {
+                if (annotation.points.length < 2) return;
+
+                this.ctx.strokeStyle = annotation.color;
+                this.ctx.lineWidth = annotation.width;
+                this.ctx.lineCap = 'round';
+                this.ctx.lineJoin = 'round';
+
+                this.ctx.beginPath();
+                this.ctx.moveTo(annotation.points[0].x, annotation.points[0].y);
+                for (let i = 1; i < annotation.points.length; i++) {
+                    this.ctx.lineTo(annotation.points[i].x, annotation.points[i].y);
+                }
+                this.ctx.stroke();
+            }
+
+            erase(pos) {
+                // Simple erase by clearing area
+                this.ctx.clearRect(pos.x - this.lineWidth, pos.y - this.lineWidth,
+                                   this.lineWidth * 2, this.lineWidth * 2);
+            }
+
+            redraw() {
+                this.ctx.clearRect(0, 0, this.canvas.width, this.canvas.height);
+
+                if (this.backgroundImage) {
+                    this.ctx.drawImage(this.backgroundImage, 0, 0);
+                }
+
+                this.annotations.forEach(annotation => {
+                    if (annotation.type === 'pen') {
+                        this.drawPenStroke(annotation);
+                    } else if (annotation.type === 'text') {
+                        this.ctx.fillStyle = annotation.color;
+                        this.ctx.font = `${annotation.fontSize}px Arial`;
+                        this.ctx.fillText(annotation.text, annotation.x, annotation.y);
+                    }
+                });
+            }
+
+            undo() {
+                if (this.annotations.length > 0) {
+                    this.annotations.pop();
+                    this.redraw();
+                    this.updateAnnotationCount();
+                    if (this.annotations.length === 0) {
+                        document.getElementById('undoBtn').disabled = true;
+                    }
+                }
+            }
+
+            clear() {
+                if (confirm('确定要清空所有标注吗？')) {
+                    this.annotations = [];
+                    this.redraw();
+                    this.updateAnnotationCount();
+                    document.getElementById('undoBtn').disabled = true;
+                }
+            }
+
+            save() {
+                const link = document.createElement('a');
+                link.download = `annotated-${Date.now()}.png`;
+                link.href = this.canvas.toDataURL();
+                link.click();
+            }
+
+            updateAnnotationCount() {
+                document.getElementById('annotationCount').textContent = this.annotations.length;
+            }
+
+            updateToolDisplay() {
+                const toolNames = {
+                    pen: '画笔',
+                    arrow: '箭头',
+                    rect: '矩形',
+                    circle: '圆形',
+                    text: '文字',
+                    eraser: '橡皮擦'
+                };
+                document.getElementById('currentTool').textContent =
+                    toolNames[this.currentTool] || this.currentTool;
+            }
+        }
+
+        // Initialize
+        const annotationTool = new AnnotationTool();
+    </script>
+</body>
+</html>

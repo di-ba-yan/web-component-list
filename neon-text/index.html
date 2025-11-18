@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>霓虹灯文字 - Neon Text</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: #000;
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+        .container {
+            text-align: center;
+            width: 100%;
+        }
+        .neon-text {
+            font-size: clamp(3rem, 10vw, 8rem);
+            font-weight: 700;
+            margin: 40px 0;
+            animation: flicker 3s infinite alternate;
+        }
+        .neon-blue {
+            color: #fff;
+            text-shadow:
+                0 0 5px #fff,
+                0 0 10px #fff,
+                0 0 20px #fff,
+                0 0 40px #0ff,
+                0 0 80px #0ff,
+                0 0 90px #0ff,
+                0 0 100px #0ff,
+                0 0 150px #0ff;
+        }
+        .neon-pink {
+            color: #fff;
+            text-shadow:
+                0 0 5px #fff,
+                0 0 10px #fff,
+                0 0 20px #fff,
+                0 0 40px #ff00de,
+                0 0 80px #ff00de,
+                0 0 90px #ff00de,
+                0 0 100px #ff00de,
+                0 0 150px #ff00de;
+        }
+        .neon-green {
+            color: #fff;
+            text-shadow:
+                0 0 5px #fff,
+                0 0 10px #fff,
+                0 0 20px #fff,
+                0 0 40px #39ff14,
+                0 0 80px #39ff14,
+                0 0 90px #39ff14,
+                0 0 100px #39ff14,
+                0 0 150px #39ff14;
+        }
+        .neon-orange {
+            color: #fff;
+            text-shadow:
+                0 0 5px #fff,
+                0 0 10px #fff,
+                0 0 20px #fff,
+                0 0 40px #ff9900,
+                0 0 80px #ff9900,
+                0 0 90px #ff9900,
+                0 0 100px #ff9900,
+                0 0 150px #ff9900;
+        }
+        .neon-purple {
+            color: #fff;
+            text-shadow:
+                0 0 5px #fff,
+                0 0 10px #fff,
+                0 0 20px #fff,
+                0 0 40px #bc13fe,
+                0 0 80px #bc13fe,
+                0 0 90px #bc13fe,
+                0 0 100px #bc13fe,
+                0 0 150px #bc13fe;
+        }
+        @keyframes flicker {
+            0%, 18%, 22%, 25%, 53%, 57%, 100% {
+                opacity: 1;
+            }
+            20%, 24%, 55% {
+                opacity: 0.4;
+            }
+        }
+        .controls {
+            background: rgba(255, 255, 255, 0.05);
+            backdrop-filter: blur(10px);
+            padding: 30px;
+            border-radius: 20px;
+            max-width: 600px;
+            margin: 0 auto;
+        }
+        .input-group {
+            margin-bottom: 20px;
+        }
+        .input-label {
+            display: block;
+            color: white;
+            margin-bottom: 10px;
+            font-weight: 600;
+        }
+        .text-input {
+            width: 100%;
+            padding: 15px;
+            border: 2px solid rgba(255, 255, 255, 0.2);
+            border-radius: 10px;
+            background: rgba(255, 255, 255, 0.1);
+            color: white;
+            font-size: 1.2rem;
+            outline: none;
+        }
+        .color-options {
+            display: flex;
+            gap: 15px;
+            justify-content: center;
+            flex-wrap: wrap;
+        }
+        .color-btn {
+            padding: 10px 20px;
+            border: 2px solid;
+            border-radius: 10px;
+            background: transparent;
+            color: white;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+        .color-btn.blue {
+            border-color: #0ff;
+            text-shadow: 0 0 10px #0ff;
+        }
+        .color-btn.blue:hover {
+            background: rgba(0, 255, 255, 0.2);
+        }
+        .color-btn.pink {
+            border-color: #ff00de;
+            text-shadow: 0 0 10px #ff00de;
+        }
+        .color-btn.pink:hover {
+            background: rgba(255, 0, 222, 0.2);
+        }
+        .color-btn.green {
+            border-color: #39ff14;
+            text-shadow: 0 0 10px #39ff14;
+        }
+        .color-btn.green:hover {
+            background: rgba(57, 255, 20, 0.2);
+        }
+        .color-btn.orange {
+            border-color: #ff9900;
+            text-shadow: 0 0 10px #ff9900;
+        }
+        .color-btn.orange:hover {
+            background: rgba(255, 153, 0, 0.2);
+        }
+        .color-btn.purple {
+            border-color: #bc13fe;
+            text-shadow: 0 0 10px #bc13fe;
+        }
+        .color-btn.purple:hover {
+            background: rgba(188, 19, 254, 0.2);
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1 class="neon-text neon-blue" id="neonText">NEON</h1>
+
+        <div class="controls">
+            <div class="input-group">
+                <label class="input-label">输入文字</label>
+                <input type="text" class="text-input" id="textInput" value="NEON" maxlength="20">
+            </div>
+            <div class="input-group">
+                <label class="input-label">选择颜色</label>
+                <div class="color-options">
+                    <button class="color-btn blue" onclick="changeColor('blue')">蓝色</button>
+                    <button class="color-btn pink" onclick="changeColor('pink')">粉色</button>
+                    <button class="color-btn green" onclick="changeColor('green')">绿色</button>
+                    <button class="color-btn orange" onclick="changeColor('orange')">橙色</button>
+                    <button class="color-btn purple" onclick="changeColor('purple')">紫色</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const neonText = document.getElementById('neonText');
+        const textInput = document.getElementById('textInput');
+
+        textInput.addEventListener('input', (e) => {
+            neonText.textContent = e.target.value.toUpperCase() || 'NEON';
+        });
+
+        function changeColor(color) {
+            neonText.className = `neon-text neon-${color}`;
+        }
+    </script>
+</body>
+</html>

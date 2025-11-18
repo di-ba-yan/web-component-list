@@ -1,0 +1,733 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>文件上传器 - File Uploader</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1000px;
+            margin: 0 auto;
+        }
+
+        .header {
+            text-align: center;
+            color: white;
+            margin-bottom: 30px;
+        }
+
+        .title {
+            font-size: clamp(1.8rem, 5vw, 2.5rem);
+            font-weight: 700;
+            margin-bottom: 10px;
+        }
+
+        .subtitle {
+            font-size: clamp(0.9rem, 2vw, 1.1rem);
+            opacity: 0.9;
+        }
+
+        .uploader-card {
+            background: white;
+            border-radius: 20px;
+            padding: 40px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+        }
+
+        .upload-area {
+            border: 3px dashed #e0e0e0;
+            border-radius: 15px;
+            padding: 60px 20px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            background: linear-gradient(135deg, #f8f9fa 0%, #e9ecef 100%);
+            margin-bottom: 30px;
+        }
+
+        .upload-area:hover {
+            border-color: #667eea;
+            background: linear-gradient(135deg, #e8eaf6 0%, #c5cae9 100%);
+            transform: translateY(-2px);
+        }
+
+        .upload-area.dragover {
+            border-color: #667eea;
+            background: linear-gradient(135deg, #d1c4e9 0%, #b39ddb 100%);
+            transform: scale(1.02);
+        }
+
+        .upload-icon {
+            font-size: 5rem;
+            margin-bottom: 20px;
+            animation: float 3s ease-in-out infinite;
+        }
+
+        @keyframes float {
+            0%, 100% { transform: translateY(0px); }
+            50% { transform: translateY(-10px); }
+        }
+
+        .upload-text {
+            font-size: 1.3rem;
+            color: #2c3e50;
+            font-weight: 700;
+            margin-bottom: 10px;
+        }
+
+        .upload-hint {
+            color: #7f8c8d;
+            margin-bottom: 20px;
+        }
+
+        .upload-specs {
+            display: flex;
+            justify-content: center;
+            gap: 30px;
+            flex-wrap: wrap;
+            margin-top: 15px;
+        }
+
+        .spec-item {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            color: #7f8c8d;
+            font-size: 0.9rem;
+        }
+
+        .browse-btn {
+            padding: 12px 30px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-size: 1rem;
+        }
+
+        .browse-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(102, 126, 234, 0.4);
+        }
+
+        #fileInput {
+            display: none;
+        }
+
+        .files-section {
+            margin-top: 30px;
+        }
+
+        .section-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+        }
+
+        .section-title {
+            font-size: 1.3rem;
+            font-weight: 700;
+            color: #2c3e50;
+        }
+
+        .clear-all-btn {
+            padding: 8px 16px;
+            background: #f8f9fa;
+            color: #7f8c8d;
+            border: none;
+            border-radius: 6px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .clear-all-btn:hover {
+            background: #e9ecef;
+            color: #e74c3c;
+        }
+
+        .files-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+            gap: 20px;
+        }
+
+        .file-item {
+            background: #f8f9fa;
+            border-radius: 12px;
+            padding: 15px;
+            position: relative;
+            transition: all 0.3s ease;
+        }
+
+        .file-item:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 6px 20px rgba(0, 0, 0, 0.1);
+        }
+
+        .file-preview {
+            width: 100%;
+            aspect-ratio: 1;
+            background: white;
+            border-radius: 8px;
+            margin-bottom: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            overflow: hidden;
+            position: relative;
+        }
+
+        .file-preview img {
+            max-width: 100%;
+            max-height: 100%;
+            object-fit: cover;
+        }
+
+        .file-icon {
+            font-size: 3rem;
+        }
+
+        .file-type-badge {
+            position: absolute;
+            top: 5px;
+            right: 5px;
+            padding: 3px 8px;
+            background: rgba(0, 0, 0, 0.7);
+            color: white;
+            border-radius: 4px;
+            font-size: 0.7rem;
+            font-weight: 600;
+            text-transform: uppercase;
+        }
+
+        .file-info {
+            margin-bottom: 10px;
+        }
+
+        .file-name {
+            font-size: 0.85rem;
+            font-weight: 600;
+            color: #2c3e50;
+            margin-bottom: 4px;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+
+        .file-size {
+            font-size: 0.75rem;
+            color: #7f8c8d;
+        }
+
+        .file-progress {
+            width: 100%;
+            height: 6px;
+            background: #e0e0e0;
+            border-radius: 3px;
+            overflow: hidden;
+            margin-bottom: 10px;
+        }
+
+        .file-progress-bar {
+            height: 100%;
+            background: linear-gradient(90deg, #667eea 0%, #764ba2 100%);
+            border-radius: 3px;
+            transition: width 0.3s ease;
+        }
+
+        .file-status {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            font-size: 0.75rem;
+        }
+
+        .status-text {
+            display: flex;
+            align-items: center;
+            gap: 4px;
+        }
+
+        .status-text.uploading {
+            color: #3498db;
+        }
+
+        .status-text.completed {
+            color: #27ae60;
+        }
+
+        .status-text.error {
+            color: #e74c3c;
+        }
+
+        .remove-btn {
+            background: none;
+            border: none;
+            color: #e74c3c;
+            cursor: pointer;
+            font-size: 1.2rem;
+            padding: 0;
+            line-height: 1;
+            transition: all 0.2s ease;
+        }
+
+        .remove-btn:hover {
+            transform: scale(1.2);
+        }
+
+        .upload-all-btn {
+            width: 100%;
+            padding: 15px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            border-radius: 10px;
+            font-size: 1.1rem;
+            font-weight: 700;
+            cursor: pointer;
+            margin-top: 20px;
+            transition: all 0.3s ease;
+        }
+
+        .upload-all-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 25px rgba(102, 126, 234, 0.4);
+        }
+
+        .upload-all-btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .stats {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 15px;
+            margin-top: 30px;
+            padding: 20px;
+            background: #f8f9fa;
+            border-radius: 12px;
+        }
+
+        .stat-item {
+            text-align: center;
+        }
+
+        .stat-value {
+            font-size: 1.8rem;
+            font-weight: 700;
+            color: #667eea;
+        }
+
+        .stat-label {
+            font-size: 0.8rem;
+            color: #7f8c8d;
+            margin-top: 4px;
+        }
+
+        .empty-state {
+            text-align: center;
+            padding: 40px;
+            color: #7f8c8d;
+            font-style: italic;
+        }
+
+        @media (max-width: 768px) {
+            .files-grid {
+                grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+            }
+
+            .stats {
+                grid-template-columns: repeat(2, 1fr);
+            }
+
+            .upload-specs {
+                flex-direction: column;
+                gap: 10px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1 class="title">☁️ 文件上传器</h1>
+            <p class="subtitle">支持拖拽、多文件、预览和进度跟踪</p>
+        </div>
+
+        <div class="uploader-card">
+            <!-- Upload Area -->
+            <div class="upload-area" id="uploadArea">
+                <div class="upload-icon">📁</div>
+                <div class="upload-text">拖拽文件到此处或点击浏览</div>
+                <div class="upload-hint">支持批量上传文件</div>
+                <button class="browse-btn" id="browseBtn">浏览文件</button>
+                <input type="file" id="fileInput" multiple>
+
+                <div class="upload-specs">
+                    <div class="spec-item">
+                        <span>📄</span>
+                        <span>支持: 图片、文档、压缩包</span>
+                    </div>
+                    <div class="spec-item">
+                        <span>📦</span>
+                        <span>单个文件最大: 10MB</span>
+                    </div>
+                    <div class="spec-item">
+                        <span>📊</span>
+                        <span>最多: 20个文件</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Files Section -->
+            <div class="files-section" id="filesSection" style="display: none;">
+                <div class="section-header">
+                    <div class="section-title">待上传文件</div>
+                    <button class="clear-all-btn" id="clearAllBtn">清空全部</button>
+                </div>
+
+                <div class="files-grid" id="filesGrid"></div>
+
+                <button class="upload-all-btn" id="uploadAllBtn">
+                    🚀 上传全部文件
+                </button>
+            </div>
+
+            <!-- Stats -->
+            <div class="stats">
+                <div class="stat-item">
+                    <div class="stat-value" id="totalFiles">0</div>
+                    <div class="stat-label">总文件数</div>
+                </div>
+                <div class="stat-item">
+                    <div class="stat-value" id="totalSize">0 MB</div>
+                    <div class="stat-label">总大小</div>
+                </div>
+                <div class="stat-item">
+                    <div class="stat-value" id="uploadedFiles">0</div>
+                    <div class="stat-label">已上传</div>
+                </div>
+                <div class="stat-item">
+                    <div class="stat-value" id="failedFiles">0</div>
+                    <div class="stat-label">上传失败</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        class FileUploader {
+            constructor() {
+                this.files = [];
+                this.maxSize = 10 * 1024 * 1024; // 10MB
+                this.maxFiles = 20;
+                this.allowedTypes = ['image/', 'application/pdf', 'application/zip', 'application/x-rar', 'text/', 'application/msword', 'application/vnd.'];
+
+                this.uploadArea = document.getElementById('uploadArea');
+                this.fileInput = document.getElementById('fileInput');
+                this.filesSection = document.getElementById('filesSection');
+                this.filesGrid = document.getElementById('filesGrid');
+
+                this.init();
+            }
+
+            init() {
+                // Browse button
+                document.getElementById('browseBtn').addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    this.fileInput.click();
+                });
+
+                // Upload area click
+                this.uploadArea.addEventListener('click', () => {
+                    this.fileInput.click();
+                });
+
+                // File input change
+                this.fileInput.addEventListener('change', (e) => {
+                    this.handleFiles(Array.from(e.target.files));
+                    e.target.value = ''; // Reset input
+                });
+
+                // Drag and drop
+                this.uploadArea.addEventListener('dragover', (e) => {
+                    e.preventDefault();
+                    this.uploadArea.classList.add('dragover');
+                });
+
+                this.uploadArea.addEventListener('dragleave', () => {
+                    this.uploadArea.classList.remove('dragover');
+                });
+
+                this.uploadArea.addEventListener('drop', (e) => {
+                    e.preventDefault();
+                    this.uploadArea.classList.remove('dragover');
+                    this.handleFiles(Array.from(e.dataTransfer.files));
+                });
+
+                // Clear all button
+                document.getElementById('clearAllBtn').addEventListener('click', () => {
+                    this.clearAll();
+                });
+
+                // Upload all button
+                document.getElementById('uploadAllBtn').addEventListener('click', () => {
+                    this.uploadAll();
+                });
+            }
+
+            handleFiles(newFiles) {
+                // Check max files limit
+                if (this.files.length + newFiles.length > this.maxFiles) {
+                    alert(`最多只能上传 ${this.maxFiles} 个文件`);
+                    return;
+                }
+
+                newFiles.forEach(file => {
+                    // Check file size
+                    if (file.size > this.maxSize) {
+                        alert(`文件 "${file.name}" 超过 10MB 限制`);
+                        return;
+                    }
+
+                    // Check file type
+                    const isAllowed = this.allowedTypes.some(type => file.type.startsWith(type));
+                    if (!isAllowed && file.type !== '') {
+                        alert(`文件类型 "${file.type}" 不支持`);
+                        return;
+                    }
+
+                    // Add file
+                    const fileObj = {
+                        id: Date.now() + Math.random(),
+                        file: file,
+                        name: file.name,
+                        size: file.size,
+                        type: file.type,
+                        progress: 0,
+                        status: 'pending', // pending, uploading, completed, error
+                        preview: null
+                    };
+
+                    this.files.push(fileObj);
+
+                    // Generate preview for images
+                    if (file.type.startsWith('image/')) {
+                        this.generatePreview(fileObj);
+                    }
+                });
+
+                this.render();
+                this.updateStats();
+            }
+
+            generatePreview(fileObj) {
+                const reader = new FileReader();
+                reader.onload = (e) => {
+                    fileObj.preview = e.target.result;
+                    this.render();
+                };
+                reader.readAsDataURL(fileObj.file);
+            }
+
+            render() {
+                if (this.files.length === 0) {
+                    this.filesSection.style.display = 'none';
+                    return;
+                }
+
+                this.filesSection.style.display = 'block';
+                this.filesGrid.innerHTML = '';
+
+                this.files.forEach(fileObj => {
+                    const item = this.createFileItem(fileObj);
+                    this.filesGrid.appendChild(item);
+                });
+            }
+
+            createFileItem(fileObj) {
+                const div = document.createElement('div');
+                div.className = 'file-item';
+
+                const preview = document.createElement('div');
+                preview.className = 'file-preview';
+
+                if (fileObj.preview) {
+                    const img = document.createElement('img');
+                    img.src = fileObj.preview;
+                    preview.appendChild(img);
+                } else {
+                    const icon = document.createElement('div');
+                    icon.className = 'file-icon';
+                    icon.textContent = this.getFileIcon(fileObj.type);
+                    preview.appendChild(icon);
+                }
+
+                const typeBadge = document.createElement('div');
+                typeBadge.className = 'file-type-badge';
+                typeBadge.textContent = this.getFileExtension(fileObj.name);
+                preview.appendChild(typeBadge);
+
+                const info = document.createElement('div');
+                info.className = 'file-info';
+                info.innerHTML = `
+                    <div class="file-name" title="${fileObj.name}">${fileObj.name}</div>
+                    <div class="file-size">${this.formatSize(fileObj.size)}</div>
+                `;
+
+                const progress = document.createElement('div');
+                progress.className = 'file-progress';
+                progress.innerHTML = `<div class="file-progress-bar" style="width: ${fileObj.progress}%"></div>`;
+
+                const status = document.createElement('div');
+                status.className = 'file-status';
+
+                const statusText = document.createElement('div');
+                statusText.className = `status-text ${fileObj.status}`;
+                statusText.textContent = this.getStatusText(fileObj.status, fileObj.progress);
+
+                const removeBtn = document.createElement('button');
+                removeBtn.className = 'remove-btn';
+                removeBtn.textContent = '✕';
+                removeBtn.addEventListener('click', () => this.removeFile(fileObj.id));
+
+                status.appendChild(statusText);
+                status.appendChild(removeBtn);
+
+                div.appendChild(preview);
+                div.appendChild(info);
+                div.appendChild(progress);
+                div.appendChild(status);
+
+                return div;
+            }
+
+            getFileIcon(type) {
+                if (type.startsWith('image/')) return '🖼️';
+                if (type.includes('pdf')) return '📄';
+                if (type.includes('zip') || type.includes('rar')) return '📦';
+                if (type.includes('word')) return '📝';
+                if (type.includes('excel') || type.includes('sheet')) return '📊';
+                if (type.includes('powerpoint') || type.includes('presentation')) return '📽️';
+                if (type.startsWith('text/')) return '📃';
+                if (type.startsWith('video/')) return '🎬';
+                if (type.startsWith('audio/')) return '🎵';
+                return '📄';
+            }
+
+            getFileExtension(filename) {
+                const ext = filename.split('.').pop();
+                return ext.toUpperCase();
+            }
+
+            getStatusText(status, progress) {
+                switch (status) {
+                    case 'pending':
+                        return '⏳ 等待上传';
+                    case 'uploading':
+                        return `⬆️ ${progress}%`;
+                    case 'completed':
+                        return '✓ 已完成';
+                    case 'error':
+                        return '✕ 失败';
+                    default:
+                        return '';
+                }
+            }
+
+            formatSize(bytes) {
+                if (bytes === 0) return '0 B';
+                const k = 1024;
+                const sizes = ['B', 'KB', 'MB', 'GB'];
+                const i = Math.floor(Math.log(bytes) / Math.log(k));
+                return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i];
+            }
+
+            removeFile(id) {
+                this.files = this.files.filter(f => f.id !== id);
+                this.render();
+                this.updateStats();
+            }
+
+            clearAll() {
+                if (confirm('确定要清空所有文件吗？')) {
+                    this.files = [];
+                    this.render();
+                    this.updateStats();
+                }
+            }
+
+            async uploadAll() {
+                const pendingFiles = this.files.filter(f => f.status === 'pending');
+
+                if (pendingFiles.length === 0) {
+                    alert('没有待上传的文件');
+                    return;
+                }
+
+                // Simulate upload for each file
+                for (const fileObj of pendingFiles) {
+                    await this.uploadFile(fileObj);
+                }
+            }
+
+            async uploadFile(fileObj) {
+                fileObj.status = 'uploading';
+                this.render();
+
+                // Simulate upload progress
+                return new Promise((resolve) => {
+                    const interval = setInterval(() => {
+                        fileObj.progress += Math.random() * 30;
+
+                        if (fileObj.progress >= 100) {
+                            fileObj.progress = 100;
+                            // Simulate success/failure (90% success rate)
+                            fileObj.status = Math.random() > 0.1 ? 'completed' : 'error';
+                            clearInterval(interval);
+                            this.render();
+                            this.updateStats();
+                            resolve();
+                        } else {
+                            this.render();
+                        }
+                    }, 200);
+                });
+            }
+
+            updateStats() {
+                const totalSize = this.files.reduce((sum, f) => sum + f.size, 0);
+                const uploaded = this.files.filter(f => f.status === 'completed').length;
+                const failed = this.files.filter(f => f.status === 'error').length;
+
+                document.getElementById('totalFiles').textContent = this.files.length;
+                document.getElementById('totalSize').textContent = this.formatSize(totalSize);
+                document.getElementById('uploadedFiles').textContent = uploaded;
+                document.getElementById('failedFiles').textContent = failed;
+            }
+        }
+
+        const uploader = new FileUploader();
+    </script>
+</body>
+</html>

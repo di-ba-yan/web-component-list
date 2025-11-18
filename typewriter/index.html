@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>打字机效果 - Typewriter Effect</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: 'Courier New', monospace;
+            background: #0a0e27;
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+        .container {
+            max-width: 800px;
+            width: 100%;
+        }
+        .terminal {
+            background: #1e1e1e;
+            border-radius: 10px;
+            padding: 20px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.5);
+            border: 1px solid #333;
+        }
+        .terminal-header {
+            display: flex;
+            gap: 8px;
+            margin-bottom: 20px;
+        }
+        .terminal-btn {
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+        }
+        .btn-close { background: #ff5f56; }
+        .btn-minimize { background: #ffbd2e; }
+        .btn-maximize { background: #27c93f; }
+        .terminal-body {
+            min-height: 300px;
+        }
+        .typewriter-line {
+            color: #00ff00;
+            font-size: 1.1rem;
+            line-height: 1.8;
+            margin-bottom: 10px;
+        }
+        .cursor {
+            display: inline-block;
+            width: 10px;
+            height: 20px;
+            background: #00ff00;
+            animation: blink 1s infinite;
+            margin-left: 2px;
+        }
+        @keyframes blink {
+            0%, 49% { opacity: 1; }
+            50%, 100% { opacity: 0; }
+        }
+        .controls {
+            margin-top: 20px;
+            background: white;
+            padding: 20px;
+            border-radius: 10px;
+        }
+        .control-row {
+            margin-bottom: 15px;
+        }
+        .control-label {
+            display: block;
+            margin-bottom: 5px;
+            font-weight: 600;
+            color: #333;
+        }
+        .control-input {
+            width: 100%;
+            padding: 10px;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            font-size: 1rem;
+        }
+        .btn-group {
+            display: flex;
+            gap: 10px;
+        }
+        .btn {
+            padding: 10px 20px;
+            border: none;
+            border-radius: 8px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+        .btn-primary {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+        .btn-secondary {
+            background: #e0e0e0;
+            color: #555;
+        }
+        .btn:hover {
+            transform: translateY(-2px);
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="terminal">
+            <div class="terminal-header">
+                <div class="terminal-btn btn-close"></div>
+                <div class="terminal-btn btn-minimize"></div>
+                <div class="terminal-btn btn-maximize"></div>
+            </div>
+            <div class="terminal-body" id="output"></div>
+        </div>
+
+        <div class="controls">
+            <div class="control-row">
+                <label class="control-label">输入文本</label>
+                <textarea class="control-input" id="textInput" rows="3" placeholder="输入要显示的文本...">欢迎使用打字机效果组件！
+这是一个模拟打字机输入的动画效果。
+可以自定义打字速度和显示内容。</textarea>
+            </div>
+            <div class="control-row">
+                <label class="control-label">打字速度 (ms): <span id="speedValue">100</span></label>
+                <input type="range" class="control-input" id="speedSlider" min="30" max="300" value="100">
+            </div>
+            <div class="btn-group">
+                <button class="btn btn-primary" id="startBtn">开始打字</button>
+                <button class="btn btn-secondary" id="clearBtn">清空</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        class Typewriter {
+            constructor(element) {
+                this.element = element;
+                this.text = '';
+                this.index = 0;
+                this.speed = 100;
+                this.isTyping = false;
+            }
+
+            type(text, speed = this.speed) {
+                this.text = text;
+                this.speed = speed;
+                this.index = 0;
+                this.isTyping = true;
+                this.element.innerHTML = '';
+                this.typeChar();
+            }
+
+            typeChar() {
+                if (!this.isTyping || this.index >= this.text.length) {
+                    this.isTyping = false;
+                    return;
+                }
+
+                const char = this.text[this.index];
+
+                if (char === '\n') {
+                    this.element.innerHTML += '<br>';
+                } else {
+                    this.element.innerHTML += char;
+                }
+
+                this.index++;
+
+                // 添加光标
+                this.element.innerHTML += '<span class="cursor"></span>';
+
+                setTimeout(() => {
+                    // 移除光标
+                    const cursor = this.element.querySelector('.cursor');
+                    if (cursor) cursor.remove();
+                    this.typeChar();
+                }, this.speed);
+            }
+
+            clear() {
+                this.isTyping = false;
+                this.element.innerHTML = '';
+            }
+        }
+
+        const output = document.getElementById('output');
+        const typewriter = new Typewriter(output);
+        const speedSlider = document.getElementById('speedSlider');
+        const speedValue = document.getElementById('speedValue');
+        const textInput = document.getElementById('textInput');
+
+        // 初始显示
+        typewriter.type(textInput.value);
+
+        // 速度滑块
+        speedSlider.addEventListener('input', (e) => {
+            speedValue.textContent = e.target.value;
+        });
+
+        // 开始按钮
+        document.getElementById('startBtn').addEventListener('click', () => {
+            const text = textInput.value;
+            const speed = parseInt(speedSlider.value);
+            typewriter.type(text, speed);
+        });
+
+        // 清空按钮
+        document.getElementById('clearBtn').addEventListener('click', () => {
+            typewriter.clear();
+        });
+    </script>
+</body>
+</html>

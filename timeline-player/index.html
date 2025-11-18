@@ -1,0 +1,721 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>时间轴播放器 - Timeline Player</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+
+        .container {
+            width: 100%;
+            max-width: 1200px;
+        }
+
+        .player-wrapper {
+            background: rgba(255, 255, 255, 0.95);
+            border-radius: 20px;
+            padding: 40px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            backdrop-filter: blur(10px);
+        }
+
+        .title {
+            text-align: center;
+            color: #333;
+            margin-bottom: 10px;
+            font-size: clamp(1.5rem, 4vw, 2.5rem);
+            font-weight: 700;
+        }
+
+        .subtitle {
+            text-align: center;
+            color: #666;
+            margin-bottom: 40px;
+            font-size: clamp(0.9rem, 2vw, 1.1rem);
+        }
+
+        .video-preview {
+            width: 100%;
+            height: 400px;
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
+            border-radius: 15px;
+            margin-bottom: 30px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-size: 1.5rem;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .video-preview::before {
+            content: '';
+            position: absolute;
+            width: 200%;
+            height: 200%;
+            background: radial-gradient(circle, rgba(102, 126, 234, 0.1) 0%, transparent 70%);
+            animation: pulse 3s infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% {
+                transform: scale(1);
+                opacity: 0.5;
+            }
+            50% {
+                transform: scale(1.1);
+                opacity: 0.8;
+            }
+        }
+
+        .preview-content {
+            position: relative;
+            z-index: 1;
+            text-align: center;
+        }
+
+        .preview-time {
+            font-size: 3rem;
+            font-weight: 700;
+            font-variant-numeric: tabular-nums;
+            margin-bottom: 10px;
+        }
+
+        .preview-status {
+            font-size: 1rem;
+            opacity: 0.8;
+        }
+
+        .timeline-container {
+            background: white;
+            padding: 30px;
+            border-radius: 15px;
+            margin-bottom: 20px;
+            border: 2px solid #e0e0e0;
+        }
+
+        .time-display {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 15px;
+            font-size: 1rem;
+            font-weight: 600;
+            color: #333;
+            font-variant-numeric: tabular-nums;
+        }
+
+        .timeline-wrapper {
+            position: relative;
+            height: 60px;
+            margin-bottom: 20px;
+        }
+
+        .timeline-track {
+            position: absolute;
+            width: 100%;
+            height: 8px;
+            top: 50%;
+            transform: translateY(-50%);
+            background: #e0e0e0;
+            border-radius: 4px;
+            cursor: pointer;
+        }
+
+        .timeline-progress {
+            height: 100%;
+            background: linear-gradient(90deg, #667eea 0%, #764ba2 100%);
+            border-radius: 4px;
+            transition: width 0.1s ease;
+        }
+
+        .timeline-markers {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+        }
+
+        .timeline-marker {
+            position: absolute;
+            width: 3px;
+            height: 20px;
+            background: #fa709a;
+            top: 50%;
+            transform: translate(-50%, -50%);
+            border-radius: 2px;
+            box-shadow: 0 2px 4px rgba(250, 112, 154, 0.5);
+        }
+
+        .marker-label {
+            position: absolute;
+            top: -25px;
+            left: 50%;
+            transform: translateX(-50%);
+            font-size: 0.75rem;
+            color: #fa709a;
+            font-weight: 600;
+            white-space: nowrap;
+        }
+
+        .timeline-handle {
+            position: absolute;
+            width: 20px;
+            height: 20px;
+            background: white;
+            border: 3px solid #667eea;
+            border-radius: 50%;
+            top: 50%;
+            transform: translate(-50%, -50%);
+            cursor: grab;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.2);
+            transition: transform 0.2s ease;
+        }
+
+        .timeline-handle:hover {
+            transform: translate(-50%, -50%) scale(1.2);
+        }
+
+        .timeline-handle:active {
+            cursor: grabbing;
+        }
+
+        .controls-row {
+            display: flex;
+            justify-content: center;
+            gap: 15px;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+        }
+
+        .control-btn {
+            width: 50px;
+            height: 50px;
+            border: none;
+            border-radius: 50%;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            font-size: 1.2rem;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 4px 15px rgba(102, 126, 234, 0.3);
+        }
+
+        .control-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(102, 126, 234, 0.4);
+        }
+
+        .control-btn:active {
+            transform: translateY(0);
+        }
+
+        .control-btn.play-pause {
+            width: 60px;
+            height: 60px;
+            font-size: 1.5rem;
+        }
+
+        .speed-control {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            justify-content: center;
+            margin-bottom: 20px;
+        }
+
+        .speed-btn {
+            padding: 8px 16px;
+            border: 2px solid #667eea;
+            border-radius: 20px;
+            background: white;
+            color: #667eea;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .speed-btn:hover {
+            background: #667eea;
+            color: white;
+        }
+
+        .speed-btn.active {
+            background: #667eea;
+            color: white;
+        }
+
+        .markers-panel {
+            background: white;
+            padding: 20px;
+            border-radius: 15px;
+            border: 2px solid #e0e0e0;
+            max-height: 200px;
+            overflow-y: auto;
+        }
+
+        .markers-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 15px;
+        }
+
+        .markers-title {
+            font-weight: 700;
+            color: #333;
+        }
+
+        .add-marker-btn {
+            padding: 6px 12px;
+            background: #fa709a;
+            border: none;
+            border-radius: 15px;
+            color: white;
+            font-size: 0.9rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .add-marker-btn:hover {
+            background: #f5576c;
+            transform: translateY(-1px);
+        }
+
+        .marker-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 10px;
+            margin-bottom: 8px;
+            background: rgba(250, 112, 154, 0.1);
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .marker-item:hover {
+            background: rgba(250, 112, 154, 0.2);
+            transform: translateX(5px);
+        }
+
+        .marker-time {
+            font-weight: 600;
+            color: #fa709a;
+            font-variant-numeric: tabular-nums;
+        }
+
+        .marker-label-text {
+            color: #666;
+        }
+
+        .delete-marker {
+            padding: 4px 10px;
+            background: #f5576c;
+            border: none;
+            border-radius: 10px;
+            color: white;
+            font-size: 0.8rem;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .delete-marker:hover {
+            background: #e74c3c;
+        }
+
+        .stats {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 15px;
+            margin-top: 20px;
+        }
+
+        .stat-card {
+            background: white;
+            padding: 15px;
+            border-radius: 10px;
+            text-align: center;
+            border: 2px solid #e0e0e0;
+        }
+
+        .stat-label {
+            font-size: 0.85rem;
+            color: #666;
+            margin-bottom: 5px;
+        }
+
+        .stat-value {
+            font-size: 1.3rem;
+            font-weight: 700;
+            color: #667eea;
+            font-variant-numeric: tabular-nums;
+        }
+
+        @media (max-width: 768px) {
+            .player-wrapper {
+                padding: 20px;
+            }
+
+            .video-preview {
+                height: 250px;
+            }
+
+            .preview-time {
+                font-size: 2rem;
+            }
+
+            .timeline-container {
+                padding: 20px;
+            }
+
+            .control-btn {
+                width: 45px;
+                height: 45px;
+                font-size: 1rem;
+            }
+
+            .control-btn.play-pause {
+                width: 55px;
+                height: 55px;
+                font-size: 1.3rem;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="player-wrapper">
+            <h1 class="title">时间轴播放器</h1>
+            <p class="subtitle">适用于监控回放、视频剪辑、数据回溯</p>
+
+            <!-- Video Preview -->
+            <div class="video-preview">
+                <div class="preview-content">
+                    <div class="preview-time" id="previewTime">00:00:00</div>
+                    <div class="preview-status" id="previewStatus">已停止</div>
+                </div>
+            </div>
+
+            <!-- Timeline -->
+            <div class="timeline-container">
+                <div class="time-display">
+                    <span id="currentTime">00:00:00</span>
+                    <span id="duration">01:00:00</span>
+                </div>
+                <div class="timeline-wrapper">
+                    <div class="timeline-track" id="timelineTrack">
+                        <div class="timeline-progress" id="timelineProgress"></div>
+                    </div>
+                    <div class="timeline-markers" id="timelineMarkers"></div>
+                    <div class="timeline-handle" id="timelineHandle"></div>
+                </div>
+            </div>
+
+            <!-- Controls -->
+            <div class="controls-row">
+                <button class="control-btn" id="skipBackBtn">⏮</button>
+                <button class="control-btn" id="backwardBtn">⏪</button>
+                <button class="control-btn play-pause" id="playPauseBtn">▶</button>
+                <button class="control-btn" id="forwardBtn">⏩</button>
+                <button class="control-btn" id="skipForwardBtn">⏭</button>
+                <button class="control-btn" id="stopBtn">⏹</button>
+            </div>
+
+            <!-- Speed Control -->
+            <div class="speed-control">
+                <span style="font-weight: 600; color: #333;">播放速度:</span>
+                <button class="speed-btn" data-speed="0.5">0.5x</button>
+                <button class="speed-btn active" data-speed="1">1x</button>
+                <button class="speed-btn" data-speed="1.5">1.5x</button>
+                <button class="speed-btn" data-speed="2">2x</button>
+            </div>
+
+            <!-- Stats -->
+            <div class="stats">
+                <div class="stat-card">
+                    <div class="stat-label">已播放</div>
+                    <div class="stat-value" id="playedTime">00:00:00</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-label">剩余时间</div>
+                    <div class="stat-value" id="remainingTime">01:00:00</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-label">播放速度</div>
+                    <div class="stat-value" id="currentSpeed">1x</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-label">标记点数</div>
+                    <div class="stat-value" id="markerCount">0</div>
+                </div>
+            </div>
+
+            <!-- Markers Panel -->
+            <div class="markers-panel">
+                <div class="markers-header">
+                    <div class="markers-title">时间标记</div>
+                    <button class="add-marker-btn" id="addMarkerBtn">+ 添加标记</button>
+                </div>
+                <div id="markersList"></div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        class TimelinePlayer {
+            constructor() {
+                this.duration = 3600; // 1 hour in seconds
+                this.currentTime = 0;
+                this.isPlaying = false;
+                this.playbackSpeed = 1;
+                this.markers = [];
+                this.intervalId = null;
+
+                this.elements = {
+                    track: document.getElementById('timelineTrack'),
+                    progress: document.getElementById('timelineProgress'),
+                    handle: document.getElementById('timelineHandle'),
+                    playPauseBtn: document.getElementById('playPauseBtn'),
+                    currentTimeDisplay: document.getElementById('currentTime'),
+                    durationDisplay: document.getElementById('duration'),
+                    previewTime: document.getElementById('previewTime'),
+                    previewStatus: document.getElementById('previewStatus'),
+                    playedTime: document.getElementById('playedTime'),
+                    remainingTime: document.getElementById('remainingTime'),
+                    currentSpeed: document.getElementById('currentSpeed'),
+                    markerCount: document.getElementById('markerCount'),
+                    markersList: document.getElementById('markersList'),
+                    markersContainer: document.getElementById('timelineMarkers')
+                };
+
+                this.initEventListeners();
+                this.updateDisplay();
+            }
+
+            initEventListeners() {
+                // Play/Pause
+                this.elements.playPauseBtn.addEventListener('click', () => this.togglePlayPause());
+
+                // Stop
+                document.getElementById('stopBtn').addEventListener('click', () => this.stop());
+
+                // Skip backward (10s)
+                document.getElementById('skipBackBtn').addEventListener('click', () => this.skip(-10));
+
+                // Skip forward (10s)
+                document.getElementById('skipForwardBtn').addEventListener('click', () => this.skip(10));
+
+                // Fast backward
+                document.getElementById('backwardBtn').addEventListener('click', () => this.skip(-30));
+
+                // Fast forward
+                document.getElementById('forwardBtn').addEventListener('click', () => this.skip(30));
+
+                // Speed control
+                document.querySelectorAll('.speed-btn').forEach(btn => {
+                    btn.addEventListener('click', (e) => {
+                        document.querySelectorAll('.speed-btn').forEach(b => b.classList.remove('active'));
+                        e.target.classList.add('active');
+                        this.setSpeed(parseFloat(e.target.dataset.speed));
+                    });
+                });
+
+                // Timeline click
+                this.elements.track.addEventListener('click', (e) => this.seekToPosition(e));
+
+                // Timeline drag
+                let isDragging = false;
+                this.elements.handle.addEventListener('mousedown', () => isDragging = true);
+
+                document.addEventListener('mousemove', (e) => {
+                    if (isDragging) {
+                        this.seekToPosition(e);
+                    }
+                });
+
+                document.addEventListener('mouseup', () => isDragging = false);
+
+                // Add marker
+                document.getElementById('addMarkerBtn').addEventListener('click', () => this.addMarker());
+
+                // Keyboard shortcuts
+                document.addEventListener('keydown', (e) => {
+                    if (e.code === 'Space') {
+                        e.preventDefault();
+                        this.togglePlayPause();
+                    } else if (e.code === 'ArrowLeft') {
+                        e.preventDefault();
+                        this.skip(-5);
+                    } else if (e.code === 'ArrowRight') {
+                        e.preventDefault();
+                        this.skip(5);
+                    } else if (e.code === 'KeyM') {
+                        e.preventDefault();
+                        this.addMarker();
+                    }
+                });
+            }
+
+            togglePlayPause() {
+                if (this.isPlaying) {
+                    this.pause();
+                } else {
+                    this.play();
+                }
+            }
+
+            play() {
+                if (this.currentTime >= this.duration) {
+                    this.currentTime = 0;
+                }
+
+                this.isPlaying = true;
+                this.elements.playPauseBtn.textContent = '⏸';
+                this.elements.previewStatus.textContent = '播放中';
+
+                this.intervalId = setInterval(() => {
+                    this.currentTime += (0.1 * this.playbackSpeed);
+                    if (this.currentTime >= this.duration) {
+                        this.currentTime = this.duration;
+                        this.pause();
+                    }
+                    this.updateDisplay();
+                }, 100);
+            }
+
+            pause() {
+                this.isPlaying = false;
+                clearInterval(this.intervalId);
+                this.elements.playPauseBtn.textContent = '▶';
+                this.elements.previewStatus.textContent = '已暂停';
+            }
+
+            stop() {
+                this.pause();
+                this.currentTime = 0;
+                this.updateDisplay();
+                this.elements.previewStatus.textContent = '已停止';
+            }
+
+            skip(seconds) {
+                this.currentTime = Math.max(0, Math.min(this.duration, this.currentTime + seconds));
+                this.updateDisplay();
+            }
+
+            setSpeed(speed) {
+                this.playbackSpeed = speed;
+                this.elements.currentSpeed.textContent = speed + 'x';
+            }
+
+            seekToPosition(e) {
+                const rect = this.elements.track.getBoundingClientRect();
+                const x = e.clientX - rect.left;
+                const percentage = Math.max(0, Math.min(1, x / rect.width));
+                this.currentTime = percentage * this.duration;
+                this.updateDisplay();
+            }
+
+            updateDisplay() {
+                const percentage = (this.currentTime / this.duration) * 100;
+                this.elements.progress.style.width = percentage + '%';
+                this.elements.handle.style.left = percentage + '%';
+
+                this.elements.currentTimeDisplay.textContent = this.formatTime(this.currentTime);
+                this.elements.durationDisplay.textContent = this.formatTime(this.duration);
+                this.elements.previewTime.textContent = this.formatTime(this.currentTime);
+                this.elements.playedTime.textContent = this.formatTime(this.currentTime);
+                this.elements.remainingTime.textContent = this.formatTime(this.duration - this.currentTime);
+            }
+
+            formatTime(seconds) {
+                const h = Math.floor(seconds / 3600);
+                const m = Math.floor((seconds % 3600) / 60);
+                const s = Math.floor(seconds % 60);
+                return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+            }
+
+            addMarker() {
+                const marker = {
+                    id: Date.now(),
+                    time: this.currentTime,
+                    label: `标记 ${this.markers.length + 1}`
+                };
+                this.markers.push(marker);
+                this.renderMarkers();
+            }
+
+            renderMarkers() {
+                // Render markers on timeline
+                this.elements.markersContainer.innerHTML = '';
+                this.markers.forEach(marker => {
+                    const markerEl = document.createElement('div');
+                    markerEl.className = 'timeline-marker';
+                    markerEl.style.left = ((marker.time / this.duration) * 100) + '%';
+
+                    const label = document.createElement('div');
+                    label.className = 'marker-label';
+                    label.textContent = this.formatTime(marker.time);
+                    markerEl.appendChild(label);
+
+                    this.elements.markersContainer.appendChild(markerEl);
+                });
+
+                // Render markers list
+                this.elements.markersList.innerHTML = '';
+                if (this.markers.length === 0) {
+                    this.elements.markersList.innerHTML = '<div style="text-align: center; color: #999; padding: 20px;">暂无标记点</div>';
+                } else {
+                    this.markers.sort((a, b) => a.time - b.time).forEach(marker => {
+                        const item = document.createElement('div');
+                        item.className = 'marker-item';
+                        item.innerHTML = `
+                            <div>
+                                <span class="marker-time">${this.formatTime(marker.time)}</span>
+                                <span class="marker-label-text"> - ${marker.label}</span>
+                            </div>
+                            <button class="delete-marker" onclick="player.deleteMarker(${marker.id})">删除</button>
+                        `;
+                        item.addEventListener('click', (e) => {
+                            if (!e.target.classList.contains('delete-marker')) {
+                                this.currentTime = marker.time;
+                                this.updateDisplay();
+                            }
+                        });
+                        this.elements.markersList.appendChild(item);
+                    });
+                }
+
+                this.elements.markerCount.textContent = this.markers.length;
+            }
+
+            deleteMarker(id) {
+                this.markers = this.markers.filter(m => m.id !== id);
+                this.renderMarkers();
+            }
+        }
+
+        // Initialize player
+        const player = new TimelinePlayer();
+    </script>
+</body>
+</html>

@@ -1,0 +1,580 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>座位选择器 - Seat Selector</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+            background: #f5f7fa;
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1000px;
+            margin: 0 auto;
+        }
+
+        .title {
+            text-align: center;
+            color: #2c3e50;
+            margin-bottom: 10px;
+            font-size: clamp(1.5rem, 4vw, 2rem);
+            font-weight: 700;
+        }
+
+        .subtitle {
+            text-align: center;
+            color: #7f8c8d;
+            margin-bottom: 30px;
+            font-size: clamp(0.9rem, 2vw, 1rem);
+        }
+
+        .legend {
+            background: white;
+            border-radius: 10px;
+            padding: 20px;
+            margin-bottom: 20px;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+            display: flex;
+            justify-content: center;
+            gap: 30px;
+            flex-wrap: wrap;
+        }
+
+        .legend-item {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .legend-seat {
+            width: 35px;
+            height: 35px;
+            border-radius: 8px 8px 0 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 700;
+            font-size: 0.8rem;
+        }
+
+        .legend-seat.available {
+            background: #2ecc71;
+            color: white;
+        }
+
+        .legend-seat.occupied {
+            background: #95a5a6;
+            color: white;
+        }
+
+        .legend-seat.selected {
+            background: #e74c3c;
+            color: white;
+        }
+
+        .legend-seat.vip {
+            background: #f39c12;
+            color: white;
+        }
+
+        .legend-text {
+            font-weight: 600;
+            color: #2c3e50;
+        }
+
+        .theater {
+            background: white;
+            border-radius: 10px;
+            padding: 30px;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+            margin-bottom: 20px;
+        }
+
+        .screen {
+            background: linear-gradient(to bottom, #34495e 0%, #2c3e50 100%);
+            color: white;
+            text-align: center;
+            padding: 15px;
+            border-radius: 10px;
+            margin-bottom: 40px;
+            font-weight: 700;
+            font-size: 1.1rem;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.2);
+        }
+
+        .seat-grid {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            align-items: center;
+        }
+
+        .seat-row {
+            display: flex;
+            gap: 8px;
+            align-items: center;
+        }
+
+        .row-label {
+            width: 30px;
+            text-align: center;
+            font-weight: 700;
+            color: #7f8c8d;
+        }
+
+        .seat {
+            width: 40px;
+            height: 40px;
+            border-radius: 8px 8px 0 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 700;
+            font-size: 0.75rem;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            user-select: none;
+        }
+
+        .seat:hover:not(.occupied) {
+            transform: translateY(-3px);
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+        }
+
+        .seat.available {
+            background: #2ecc71;
+            color: white;
+        }
+
+        .seat.occupied {
+            background: #95a5a6;
+            color: white;
+            cursor: not-allowed;
+        }
+
+        .seat.selected {
+            background: #e74c3c;
+            color: white;
+            animation: seatSelect 0.3s ease;
+        }
+
+        .seat.vip {
+            background: #f39c12;
+            color: white;
+            position: relative;
+        }
+
+        .seat.vip::after {
+            content: '★';
+            position: absolute;
+            top: -8px;
+            right: -8px;
+            font-size: 1rem;
+            color: #f39c12;
+        }
+
+        .seat.vip.selected {
+            background: #e67e22;
+        }
+
+        @keyframes seatSelect {
+            0%, 100% {
+                transform: scale(1);
+            }
+            50% {
+                transform: scale(1.2);
+            }
+        }
+
+        .aisle {
+            width: 20px;
+        }
+
+        .checkout {
+            background: white;
+            border-radius: 10px;
+            padding: 25px;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+        }
+
+        .checkout-header {
+            font-size: 1.3rem;
+            font-weight: 700;
+            color: #2c3e50;
+            margin-bottom: 20px;
+            padding-bottom: 15px;
+            border-bottom: 2px solid #ecf0f1;
+        }
+
+        .selected-seats {
+            margin-bottom: 20px;
+        }
+
+        .seat-tag {
+            display: inline-block;
+            padding: 8px 15px;
+            background: #e74c3c;
+            color: white;
+            border-radius: 20px;
+            margin: 5px;
+            font-weight: 600;
+            font-size: 0.9rem;
+        }
+
+        .seat-tag.vip-tag {
+            background: #f39c12;
+        }
+
+        .empty-seats {
+            text-align: center;
+            color: #95a5a6;
+            padding: 20px;
+            font-size: 1rem;
+        }
+
+        .price-summary {
+            background: #ecf0f1;
+            padding: 20px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+        }
+
+        .price-row {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 10px;
+            font-size: 1rem;
+            color: #2c3e50;
+        }
+
+        .price-row.total {
+            font-size: 1.3rem;
+            font-weight: 700;
+            padding-top: 15px;
+            border-top: 2px solid #bdc3c7;
+            margin-top: 15px;
+            color: #e74c3c;
+        }
+
+        .checkout-actions {
+            display: flex;
+            gap: 10px;
+        }
+
+        .btn {
+            flex: 1;
+            padding: 15px;
+            border: none;
+            border-radius: 8px;
+            font-size: 1.1rem;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .btn-primary {
+            background: #e74c3c;
+            color: white;
+        }
+
+        .btn-primary:hover:not(:disabled) {
+            background: #c0392b;
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(231, 76, 60, 0.3);
+        }
+
+        .btn-secondary {
+            background: #95a5a6;
+            color: white;
+        }
+
+        .btn-secondary:hover:not(:disabled) {
+            background: #7f8c8d;
+        }
+
+        .btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        @media (max-width: 768px) {
+            .theater {
+                padding: 15px;
+            }
+
+            .seat {
+                width: 32px;
+                height: 32px;
+                font-size: 0.7rem;
+            }
+
+            .legend {
+                gap: 15px;
+            }
+
+            .legend-seat {
+                width: 30px;
+                height: 30px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1 class="title">座位选择器</h1>
+        <p class="subtitle">影院选座、会议选座、考场安排</p>
+
+        <!-- Legend -->
+        <div class="legend">
+            <div class="legend-item">
+                <div class="legend-seat available"></div>
+                <span class="legend-text">可选座位</span>
+            </div>
+            <div class="legend-item">
+                <div class="legend-seat occupied"></div>
+                <span class="legend-text">已占用</span>
+            </div>
+            <div class="legend-item">
+                <div class="legend-seat selected"></div>
+                <span class="legend-text">已选中</span>
+            </div>
+            <div class="legend-item">
+                <div class="legend-seat vip">★</div>
+                <span class="legend-text">VIP座位</span>
+            </div>
+        </div>
+
+        <!-- Theater -->
+        <div class="theater">
+            <div class="screen">荧幕 / 讲台</div>
+            <div class="seat-grid" id="seatGrid"></div>
+        </div>
+
+        <!-- Checkout -->
+        <div class="checkout">
+            <div class="checkout-header">已选座位</div>
+            <div class="selected-seats" id="selectedSeats">
+                <div class="empty-seats">请选择座位</div>
+            </div>
+            <div class="price-summary" id="priceSummary" style="display: none;">
+                <div class="price-row">
+                    <span>普通座位:</span>
+                    <span id="normalCount">0 × ¥50</span>
+                </div>
+                <div class="price-row">
+                    <span>VIP座位:</span>
+                    <span id="vipCount">0 × ¥100</span>
+                </div>
+                <div class="price-row total">
+                    <span>总计:</span>
+                    <span id="totalPrice">¥0</span>
+                </div>
+            </div>
+            <div class="checkout-actions">
+                <button class="btn btn-secondary" id="clearBtn">清空选择</button>
+                <button class="btn btn-primary" id="confirmBtn" disabled>确认购买</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        class SeatSelector {
+            constructor() {
+                this.rows = 10;
+                this.cols = 12;
+                this.seats = [];
+                this.selectedSeats = [];
+                this.normalPrice = 50;
+                this.vipPrice = 100;
+
+                this.initSeats();
+                this.render();
+                this.initEventListeners();
+            }
+
+            initSeats() {
+                const rowLabels = 'ABCDEFGHIJ';
+
+                for (let row = 0; row < this.rows; row++) {
+                    for (let col = 0; col < this.cols; col++) {
+                        const isVip = row >= 3 && row <= 6 && col >= 4 && col <= 7;
+                        const isOccupied = Math.random() < 0.3; // 30% chance of being occupied
+
+                        this.seats.push({
+                            id: `${rowLabels[row]}${col + 1}`,
+                            row: row,
+                            col: col,
+                            type: isVip ? 'vip' : 'normal',
+                            status: isOccupied ? 'occupied' : 'available'
+                        });
+                    }
+                }
+            }
+
+            render() {
+                const grid = document.getElementById('seatGrid');
+                grid.innerHTML = '';
+
+                const rowLabels = 'ABCDEFGHIJ';
+
+                for (let row = 0; row < this.rows; row++) {
+                    const rowDiv = document.createElement('div');
+                    rowDiv.className = 'seat-row';
+
+                    const label = document.createElement('div');
+                    label.className = 'row-label';
+                    label.textContent = rowLabels[row];
+                    rowDiv.appendChild(label);
+
+                    for (let col = 0; col < this.cols; col++) {
+                        // Add aisle in the middle
+                        if (col === 6) {
+                            const aisle = document.createElement('div');
+                            aisle.className = 'aisle';
+                            rowDiv.appendChild(aisle);
+                        }
+
+                        const seat = this.seats.find(s => s.row === row && s.col === col);
+                        const seatDiv = document.createElement('div');
+                        seatDiv.className = `seat ${seat.status}`;
+
+                        if (seat.type === 'vip' && seat.status !== 'occupied') {
+                            seatDiv.classList.add('vip');
+                        }
+
+                        seatDiv.textContent = col + 1;
+                        seatDiv.dataset.id = seat.id;
+
+                        seatDiv.addEventListener('click', () => this.toggleSeat(seat));
+
+                        rowDiv.appendChild(seatDiv);
+                    }
+
+                    grid.appendChild(rowDiv);
+                }
+            }
+
+            toggleSeat(seat) {
+                if (seat.status === 'occupied') return;
+
+                const seatElement = document.querySelector(`[data-id="${seat.id}"]`);
+
+                if (seat.status === 'available') {
+                    seat.status = 'selected';
+                    seatElement.classList.remove('available');
+                    seatElement.classList.add('selected');
+                    this.selectedSeats.push(seat);
+                } else if (seat.status === 'selected') {
+                    seat.status = 'available';
+                    seatElement.classList.remove('selected');
+                    seatElement.classList.add('available');
+                    this.selectedSeats = this.selectedSeats.filter(s => s.id !== seat.id);
+                }
+
+                this.updateCheckout();
+            }
+
+            updateCheckout() {
+                const container = document.getElementById('selectedSeats');
+                const priceSummary = document.getElementById('priceSummary');
+                const confirmBtn = document.getElementById('confirmBtn');
+
+                if (this.selectedSeats.length === 0) {
+                    container.innerHTML = '<div class="empty-seats">请选择座位</div>';
+                    priceSummary.style.display = 'none';
+                    confirmBtn.disabled = true;
+                    return;
+                }
+
+                container.innerHTML = '';
+                this.selectedSeats.forEach(seat => {
+                    const tag = document.createElement('span');
+                    tag.className = seat.type === 'vip' ? 'seat-tag vip-tag' : 'seat-tag';
+                    tag.textContent = seat.id + (seat.type === 'vip' ? ' (VIP)' : '');
+                    container.appendChild(tag);
+                });
+
+                // Calculate prices
+                const normalSeats = this.selectedSeats.filter(s => s.type === 'normal').length;
+                const vipSeats = this.selectedSeats.filter(s => s.type === 'vip').length;
+                const total = normalSeats * this.normalPrice + vipSeats * this.vipPrice;
+
+                document.getElementById('normalCount').textContent =
+                    `${normalSeats} × ¥${this.normalPrice}`;
+                document.getElementById('vipCount').textContent =
+                    `${vipSeats} × ¥${this.vipPrice}`;
+                document.getElementById('totalPrice').textContent = `¥${total}`;
+
+                priceSummary.style.display = 'block';
+                confirmBtn.disabled = false;
+            }
+
+            clearSelection() {
+                this.selectedSeats.forEach(seat => {
+                    seat.status = 'available';
+                    const seatElement = document.querySelector(`[data-id="${seat.id}"]`);
+                    seatElement.classList.remove('selected');
+                    seatElement.classList.add('available');
+                });
+
+                this.selectedSeats = [];
+                this.updateCheckout();
+            }
+
+            confirmPurchase() {
+                if (this.selectedSeats.length === 0) return;
+
+                const seatIds = this.selectedSeats.map(s => s.id).join(', ');
+                const normalSeats = this.selectedSeats.filter(s => s.type === 'normal').length;
+                const vipSeats = this.selectedSeats.filter(s => s.type === 'vip').length;
+                const total = normalSeats * this.normalPrice + vipSeats * this.vipPrice;
+
+                alert(`购买成功！\n\n` +
+                      `座位: ${seatIds}\n` +
+                      `普通座: ${normalSeats}个\n` +
+                      `VIP座: ${vipSeats}个\n` +
+                      `总价: ¥${total}`);
+
+                // Mark seats as occupied
+                this.selectedSeats.forEach(seat => {
+                    seat.status = 'occupied';
+                    const seatElement = document.querySelector(`[data-id="${seat.id}"]`);
+                    seatElement.classList.remove('selected');
+                    if (seat.type === 'vip') {
+                        seatElement.classList.remove('vip');
+                    }
+                    seatElement.classList.add('occupied');
+                });
+
+                this.selectedSeats = [];
+                this.updateCheckout();
+            }
+
+            initEventListeners() {
+                document.getElementById('clearBtn').addEventListener('click', () => {
+                    if (this.selectedSeats.length > 0) {
+                        this.clearSelection();
+                    }
+                });
+
+                document.getElementById('confirmBtn').addEventListener('click', () => {
+                    this.confirmPurchase();
+                });
+            }
+        }
+
+        // Initialize
+        const seatSelector = new SeatSelector();
+    </script>
+</body>
+</html>

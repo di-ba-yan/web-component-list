@@ -1,0 +1,1080 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Web组件库 - Component Library</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+            background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 50px;
+            padding: 40px 20px;
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.1);
+        }
+
+        .main-title {
+            font-size: clamp(2rem, 6vw, 3.5rem);
+            font-weight: 700;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            margin-bottom: 15px;
+        }
+
+        .main-subtitle {
+            font-size: clamp(1rem, 2.5vw, 1.3rem);
+            color: #7f8c8d;
+            margin-bottom: 20px;
+        }
+
+        .stats {
+            display: flex;
+            justify-content: center;
+            gap: 40px;
+            flex-wrap: wrap;
+        }
+
+        .stat-item {
+            text-align: center;
+        }
+
+        .stat-value {
+            font-size: 2.5rem;
+            font-weight: 700;
+            color: #667eea;
+        }
+
+        .stat-label {
+            font-size: 0.9rem;
+            color: #7f8c8d;
+            margin-top: 5px;
+        }
+
+        .component-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+            gap: 25px;
+            margin-bottom: 40px;
+        }
+
+        .component-card {
+            background: white;
+            border-radius: 15px;
+            overflow: hidden;
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.1);
+            transition: all 0.3s ease;
+            cursor: pointer;
+            text-decoration: none;
+            color: inherit;
+            display: block;
+        }
+
+        .component-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.15);
+        }
+
+        .card-header {
+            padding: 20px;
+            background: linear-gradient(135deg, var(--card-color-1) 0%, var(--card-color-2) 100%);
+            color: white;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            min-height: 80px;
+        }
+
+        .card-icon {
+            font-size: 2rem;
+        }
+
+        .card-title {
+            font-size: 1.3rem;
+            font-weight: 700;
+        }
+
+        .card-body {
+            padding: 20px;
+        }
+
+        .card-description {
+            color: #7f8c8d;
+            line-height: 1.6;
+            margin-bottom: 15px;
+        }
+
+        .card-tags {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+
+        .tag {
+            padding: 4px 12px;
+            background: #ecf0f1;
+            color: #7f8c8d;
+            border-radius: 12px;
+            font-size: 0.8rem;
+            font-weight: 600;
+        }
+
+        .footer {
+            text-align: center;
+            padding: 30px;
+            background: white;
+            border-radius: 15px;
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.1);
+            color: #7f8c8d;
+        }
+
+        .footer-title {
+            font-size: 1.2rem;
+            font-weight: 700;
+            color: #2c3e50;
+            margin-bottom: 10px;
+        }
+
+        @media (max-width: 768px) {
+            .component-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- Header -->
+        <div class="header">
+            <h1 class="main-title">🎨 精品Web组件库</h1>
+            <p class="main-subtitle">57个实用、美观、功能完整的Web组件</p>
+            <div class="stats">
+                <div class="stat-item">
+                    <div class="stat-value">57</div>
+                    <div class="stat-label">组件数量</div>
+                </div>
+                <div class="stat-item">
+                    <div class="stat-value">100%</div>
+                    <div class="stat-label">原生实现</div>
+                </div>
+                <div class="stat-item">
+                    <div class="stat-value">98%</div>
+                    <div class="stat-label">零依赖</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Component Grid -->
+        <div class="component-grid">
+            <!-- 1. Countdown -->
+            <a href="countdown/index.html" class="component-card" style="--card-color-1: #3498db; --card-color-2: #2980b9;">
+                <div class="card-header">
+                    <span class="card-icon">⏱</span>
+                    <h3 class="card-title">倒计时组件</h3>
+                </div>
+                <div class="card-body">
+                    <p class="card-description">支持天/时/分/秒显示，带进度环、暂停继续、自定义时间设置，适合考试系统、秒杀活动、会议提醒</p>
+                    <div class="card-tags">
+                        <span class="tag">时间</span>
+                        <span class="tag">倒计时</span>
+                        <span class="tag">提醒</span>
+                    </div>
+                </div>
+            </a>
+
+            <!-- 2. Stopwatch -->
+            <a href="stopwatch/index.html" class="component-card" style="--card-color-1: #667eea; --card-color-2: #764ba2;">
+                <div class="card-header">
+                    <span class="card-icon">⏲</span>
+                    <h3 class="card-title">计时器组件</h3>
+                </div>
+                <div class="card-body">
+                    <p class="card-description">精确到毫秒的正向计时，支持记圈功能、统计分析、键盘快捷键，适合任务计时、运动记录、通话时长</p>
+                    <div class="card-tags">
+                        <span class="tag">计时</span>
+                        <span class="tag">记圈</span>
+                        <span class="tag">统计</span>
+                    </div>
+                </div>
+            </a>
+
+            <!-- 3. Calendar -->
+            <a href="calendar/index.html" class="component-card" style="--card-color-1: #667eea; --card-color-2: #764ba2;">
+                <div class="card-header">
+                    <span class="card-icon">📅</span>
+                    <h3 class="card-title">日程日历</h3>
+                </div>
+                <div class="card-body">
+                    <p class="card-description">完整的月历视图，支持添加/编辑/删除事件、4种事件类型、本地存储，适合会议预约、排班系统、资源预定</p>
+                    <div class="card-tags">
+                        <span class="tag">日历</span>
+                        <span class="tag">事件</span>
+                        <span class="tag">预约</span>
+                    </div>
+                </div>
+            </a>
+
+            <!-- 4. Timeline Player -->
+            <a href="timeline-player/index.html" class="component-card" style="--card-color-1: #667eea; --card-color-2: #764ba2;">
+                <div class="card-header">
+                    <span class="card-icon">▶️</span>
+                    <h3 class="card-title">时间轴播放器</h3>
+                </div>
+                <div class="card-body">
+                    <p class="card-description">专业的时间轴控制器，支持播放/暂停、倍速、时间标记、快进快退，适合监控回放、视频剪辑、数据回溯</p>
+                    <div class="card-tags">
+                        <span class="tag">播放器</span>
+                        <span class="tag">时间轴</span>
+                        <span class="tag">标记</span>
+                    </div>
+                </div>
+            </a>
+
+            <!-- 5. Flowchart Editor -->
+            <a href="flowchart-editor/index.html" class="component-card" style="--card-color-1: #3498db; --card-color-2: #2980b9;">
+                <div class="card-header">
+                    <span class="card-icon">🔀</span>
+                    <h3 class="card-title">流程图编辑器</h3>
+                </div>
+                <div class="card-body">
+                    <p class="card-description">可视化流程设计工具，支持拖放创建、节点连接、文本编辑、导出JSON，适合工作流设计、思维导图、组织架构图</p>
+                    <div class="card-tags">
+                        <span class="tag">流程图</span>
+                        <span class="tag">编辑器</span>
+                        <span class="tag">拖放</span>
+                    </div>
+                </div>
+            </a>
+
+            <!-- 6. Signature Pad -->
+            <a href="signature-pad/index.html" class="component-card" style="--card-color-1: #003d82; --card-color-2: #001f3f;">
+                <div class="card-header">
+                    <span class="card-icon">✍️</span>
+                    <h3 class="card-title">电子签名板</h3>
+                </div>
+                <div class="card-body">
+                    <p class="card-description">Canvas手写签名，支持笔触调节、颜色选择、撤销功能、导出图片，适合合同签署、医疗文书、物流签收</p>
+                    <div class="card-tags">
+                        <span class="tag">签名</span>
+                        <span class="tag">手写</span>
+                        <span class="tag">Canvas</span>
+                    </div>
+                </div>
+            </a>
+
+            <!-- 7. Annotation Tool -->
+            <a href="annotation-tool/index.html" class="component-card" style="--card-color-1: #e67e22; --card-color-2: #d35400;">
+                <div class="card-header">
+                    <span class="card-icon">🖊</span>
+                    <h3 class="card-title">画布标注工具</h3>
+                </div>
+                <div class="card-body">
+                    <p class="card-description">6种标注工具（画笔、箭头、矩形、圆形、文字、橡皮），支持图片上传、撤销、保存，适合图纸批注、缺陷标记</p>
+                    <div class="card-tags">
+                        <span class="tag">标注</span>
+                        <span class="tag">批注</span>
+                        <span class="tag">工具</span>
+                    </div>
+                </div>
+            </a>
+
+            <!-- 8. Seat Selector -->
+            <a href="seat-selector/index.html" class="component-card" style="--card-color-1: #2ecc71; --card-color-2: #27ae60;">
+                <div class="card-header">
+                    <span class="card-icon">💺</span>
+                    <h3 class="card-title">座位选择器</h3>
+                </div>
+                <div class="card-body">
+                    <p class="card-description">可视化座位布局，支持多选、VIP座位、价格计算、购买确认，适合影院选座、会议选座、考场安排</p>
+                    <div class="card-tags">
+                        <span class="tag">选座</span>
+                        <span class="tag">预定</span>
+                        <span class="tag">购买</span>
+                    </div>
+                </div>
+            </a>
+
+            <!-- 9. Lucky Wheel -->
+            <a href="lucky-wheel/index.html" class="component-card" style="--card-color-1: #FFD700; --card-color-2: #FF8C00;">
+                <div class="card-header">
+                    <span class="card-icon">🎰</span>
+                    <h3 class="card-title">幸运转盘</h3>
+                </div>
+                <div class="card-body">
+                    <p class="card-description">华丽的抽奖转盘，带旋转动画、中奖弹窗、统计数据、历史记录，适合营销活动、积分兑换、互动游戏</p>
+                    <div class="card-tags">
+                        <span class="tag">抽奖</span>
+                        <span class="tag">转盘</span>
+                        <span class="tag">营销</span>
+                    </div>
+                </div>
+            </a>
+
+            <!-- 10. Progress Ring -->
+            <a href="progress-ring/index.html" class="component-card" style="--card-color-1: #3498db; --card-color-2: #2ecc71;">
+                <div class="card-header">
+                    <span class="card-icon">⭕</span>
+                    <h3 class="card-title">进度环组件</h3>
+                </div>
+                <div class="card-body">
+                    <p class="card-description">SVG圆形进度条，支持渐变色、平滑动画、实时更新、快捷操作，适合任务完成度、健康指标、学习进度展示</p>
+                    <div class="card-tags">
+                        <span class="tag">进度</span>
+                        <span class="tag">SVG</span>
+                        <span class="tag">动画</span>
+                    </div>
+                </div>
+            </a>
+
+            <!-- 11. Slider Captcha -->
+            <a href="slider-captcha/index.html" class="component-card" style="--card-color-1: #3498db; --card-color-2: #2ecc71;">
+                <div class="card-header">
+                    <span class="card-icon">🔐</span>
+                    <h3 class="card-title">滑块验证</h3>
+                </div>
+                <div class="card-body">
+                    <p class="card-description">拖动滑块拼图验证，支持随机位置、成功率统计、状态反馈、重试功能，适合人机验证、登录保护、安全校验</p>
+                    <div class="card-tags">
+                        <span class="tag">验证</span>
+                        <span class="tag">安全</span>
+                        <span class="tag">拖动</span>
+                    </div>
+                </div>
+            </a>
+
+            <!-- 12. Particle Effects -->
+            <a href="particle-effects/index.html" class="component-card" style="--card-color-1: #1a1a2e; --card-color-2: #667eea;">
+                <div class="card-header">
+                    <span class="card-icon">✨</span>
+                    <h3 class="card-title">粒子动效</h3>
+                </div>
+                <div class="card-body">
+                    <p class="card-description">Canvas粒子系统，支持点赞特效、红包雨、烟花、五彩纸屑、星星、飘雪等6种动效，适合互动营销、庆典活动、动态装饰</p>
+                    <div class="card-tags">
+                        <span class="tag">粒子</span>
+                        <span class="tag">动效</span>
+                        <span class="tag">Canvas</span>
+                    </div>
+                </div>
+            </a>
+
+            <!-- 13. Puzzle Captcha -->
+            <a href="puzzle-captcha/index.html" class="component-card" style="--card-color-1: #3498db; --card-color-2: #2ecc71;">
+                <div class="card-header">
+                    <span class="card-icon">🧩</span>
+                    <h3 class="card-title">拼图验证</h3>
+                </div>
+                <div class="card-body">
+                    <p class="card-description">拖动拼图块到正确位置，支持碰撞检测、容差匹配、成功率统计、自动重置，适合人机验证、表单保护、安全验证</p>
+                    <div class="card-tags">
+                        <span class="tag">拼图</span>
+                        <span class="tag">验证</span>
+                        <span class="tag">拖动</span>
+                    </div>
+                </div>
+            </a>
+
+            <!-- 14. Rating Component -->
+            <a href="rating-component/index.html" class="component-card" style="--card-color-1: #FFA500; --card-color-2: #FFD700;">
+                <div class="card-header">
+                    <span class="card-icon">⭐</span>
+                    <h3 class="card-title">评分组件</h3>
+                </div>
+                <div class="card-body">
+                    <p class="card-description">多种评分方式：星级(1-5)、表情(5种)、数字(1-10)、滑动(0-100)，实时统计，适合满意度调查、商品评价、考核打分</p>
+                    <div class="card-tags">
+                        <span class="tag">评分</span>
+                        <span class="tag">星级</span>
+                        <span class="tag">反馈</span>
+                    </div>
+                </div>
+            </a>
+
+            <!-- 15. License Plate Input -->
+            <a href="license-plate-input/index.html" class="component-card" style="--card-color-1: #0C5DA5; --card-color-2: #00A651;">
+                <div class="card-header">
+                    <span class="card-icon">🚗</span>
+                    <h3 class="card-title">车牌号输入</h3>
+                </div>
+                <div class="card-body">
+                    <p class="card-description">支持普通/新能源车牌，省份键盘选择，自动聚焦，格式验证，快速示例填充，适合停车系统、车辆登记、交通管理</p>
+                    <div class="card-tags">
+                        <span class="tag">车牌</span>
+                        <span class="tag">输入</span>
+                        <span class="tag">验证</span>
+                    </div>
+                </div>
+            </a>
+
+            <!-- 16. Floor Selector -->
+            <a href="floor-selector/index.html" class="component-card" style="--card-color-1: #2c3e50; --card-color-2: #34495e;">
+                <div class="card-header">
+                    <span class="card-icon">🏢</span>
+                    <h3 class="card-title">楼层选择器</h3>
+                </div>
+                <div class="card-body">
+                    <p class="card-description">智能楼层导航，支持地下层/地上层、搜索楼层、快速导航、状态显示、VIP标记，适合写字楼、酒店、商场导航</p>
+                    <div class="card-tags">
+                        <span class="tag">楼层</span>
+                        <span class="tag">导航</span>
+                        <span class="tag">建筑</span>
+                    </div>
+                </div>
+            </a>
+
+            <!-- 17. Image Cropper -->
+            <a href="image-cropper/index.html" class="component-card" style="--card-color-1: #1e3c72; --card-color-2: #00bcd4;">
+                <div class="card-header">
+                    <span class="card-icon">✂️</span>
+                    <h3 class="card-title">图片裁剪器</h3>
+                </div>
+                <div class="card-body">
+                    <p class="card-description">专业图片编辑工具，支持裁剪、缩放、旋转、翻转、比例设置、实时预览，适合头像上传、图片编辑、相册处理</p>
+                    <div class="card-tags">
+                        <span class="tag">裁剪</span>
+                        <span class="tag">图片</span>
+                        <span class="tag">编辑</span>
+                    </div>
+                </div>
+            </a>
+
+            <!-- 18. Color Picker -->
+            <a href="color-picker/index.html" class="component-card" style="--card-color-1: #667eea; --card-color-2: #764ba2;">
+                <div class="card-header">
+                    <span class="card-icon">🎨</span>
+                    <h3 class="card-title">颜色选择器</h3>
+                </div>
+                <div class="card-body">
+                    <p class="card-description">专业颜色选择工具，支持HSL/RGB/HEX格式、透明度调节、预设颜色、最近使用，适合设计工具、主题配置、样式编辑</p>
+                    <div class="card-tags">
+                        <span class="tag">颜色</span>
+                        <span class="tag">选择器</span>
+                        <span class="tag">设计</span>
+                    </div>
+                </div>
+            </a>
+
+            <!-- 19. File Uploader -->
+            <a href="file-uploader/index.html" class="component-card" style="--card-color-1: #667eea; --card-color-2: #764ba2;">
+                <div class="card-header">
+                    <span class="card-icon">☁️</span>
+                    <h3 class="card-title">文件上传器</h3>
+                </div>
+                <div class="card-body">
+                    <p class="card-description">现代化文件上传组件，支持拖拽上传、批量上传、实时预览、进度跟踪、类型限制，适合文档管理、图片上传、附件处理</p>
+                    <div class="card-tags">
+                        <span class="tag">上传</span>
+                        <span class="tag">拖拽</span>
+                        <span class="tag">预览</span>
+                    </div>
+                </div>
+            </a>
+
+            <!-- 20. Tree View -->
+            <a href="tree-view/index.html" class="component-card" style="--card-color-1: #2c3e50; --card-color-2: #34495e;">
+                <div class="card-header">
+                    <span class="card-icon">🌳</span>
+                    <h3 class="card-title">树形视图</h3>
+                </div>
+                <div class="card-body">
+                    <p class="card-description">层级数据展示组件，支持展开/折叠、搜索过滤、节点选择、统计数据，适合文件系统、组织架构、分类目录、菜单管理</p>
+                    <div class="card-tags">
+                        <span class="tag">树形</span>
+                        <span class="tag">层级</span>
+                        <span class="tag">导航</span>
+                    </div>
+                </div>
+            </a>
+
+            <!-- 21. Tabs Component -->
+            <a href="tabs-component/index.html" class="component-card" style="--card-color-1: #667eea; --card-color-2: #764ba2;">
+                <div class="card-header">
+                    <span class="card-icon">📑</span>
+                    <h3 class="card-title">标签页组件</h3>
+                </div>
+                <div class="card-body">
+                    <p class="card-description">多风格标签页切换，支持默认/卡片/垂直/胶囊样式、可关闭标签、动态添加、图标徽章，适合后台系统、设置页面、内容分类</p>
+                    <div class="card-tags">
+                        <span class="tag">标签页</span>
+                        <span class="tag">切换</span>
+                        <span class="tag">导航</span>
+                    </div>
+                </div>
+            </a>
+
+            <!-- 22. Accordion -->
+            <a href="accordion/index.html" class="component-card" style="--card-color-1: #43e97b; --card-color-2: #38f9d7;">
+                <div class="card-header">
+                    <span class="card-icon">📋</span>
+                    <h3 class="card-title">手风琴组件</h3>
+                </div>
+                <div class="card-body">
+                    <p class="card-description">优雅的可折叠面板，支持单选/多选模式、多种样式、平滑动画，适合FAQ、帮助文档、设置选项、内容分组</p>
+                    <div class="card-tags">
+                        <span class="tag">折叠</span>
+                        <span class="tag">面板</span>
+                        <span class="tag">FAQ</span>
+                    </div>
+                </div>
+            </a>
+
+            <!-- 23. Modal Dialog -->
+            <a href="modal-dialog/index.html" class="component-card" style="--card-color-1: #667eea; --card-color-2: #764ba2;">
+                <div class="card-header">
+                    <span class="card-icon">💬</span>
+                    <h3 class="card-title">模态框组件</h3>
+                </div>
+                <div class="card-body">
+                    <p class="card-description">弹出式对话框，支持确认提示、表单输入、内容展示、ESC关闭，适合信息提示、确认操作、表单填写、内容预览</p>
+                    <div class="card-tags">
+                        <span class="tag">弹窗</span>
+                        <span class="tag">对话框</span>
+                        <span class="tag">提示</span>
+                    </div>
+                </div>
+            </a>
+
+            <!-- 24. Toast Notification -->
+            <a href="toast-notification/index.html" class="component-card" style="--card-color-1: #667eea; --card-color-2: #764ba2;">
+                <div class="card-header">
+                    <span class="card-icon">💬</span>
+                    <h3 class="card-title">消息提示组件</h3>
+                </div>
+                <div class="card-body">
+                    <p class="card-description">轻量级消息通知，支持成功/信息/警告/错误类型、自动关闭、可手动关闭，适合操作反馈、系统通知、状态提示</p>
+                    <div class="card-tags">
+                        <span class="tag">通知</span>
+                        <span class="tag">提示</span>
+                        <span class="tag">Toast</span>
+                    </div>
+                </div>
+            </a>
+
+            <!-- 25. Pagination -->
+            <a href="pagination/index.html" class="component-card" style="--card-color-1: #667eea; --card-color-2: #764ba2;">
+                <div class="card-header">
+                    <span class="card-icon">📄</span>
+                    <h3 class="card-title">分页器</h3>
+                </div>
+                <div class="card-body">
+                    <p class="card-description">数据分页导航组件，支持页码跳转、省略号显示、上下翻页、统计信息，适合数据列表、搜索结果、内容浏览</p>
+                    <div class="card-tags">
+                        <span class="tag">分页</span>
+                        <span class="tag">导航</span>
+                        <span class="tag">列表</span>
+                    </div>
+                </div>
+            </a>
+
+            <!-- 26. Breadcrumb -->
+            <a href="breadcrumb/index.html" class="component-card" style="--card-color-1: #667eea; --card-color-2: #764ba2;">
+                <div class="card-header">
+                    <span class="card-icon">🗺️</span>
+                    <h3 class="card-title">面包屑导航</h3>
+                </div>
+                <div class="card-body">
+                    <p class="card-description">层级路径指示器，支持链接跳转、图标显示、分隔符自定义，适合网站导航、文件路径、位置指示</p>
+                    <div class="card-tags">
+                        <span class="tag">导航</span>
+                        <span class="tag">路径</span>
+                        <span class="tag">层级</span>
+                    </div>
+                </div>
+            </a>
+
+            <!-- 27. Stepper -->
+            <a href="stepper/index.html" class="component-card" style="--card-color-1: #667eea; --card-color-2: #764ba2;">
+                <div class="card-header">
+                    <span class="card-icon">📊</span>
+                    <h3 class="card-title">步骤条组件</h3>
+                </div>
+                <div class="card-body">
+                    <p class="card-description">流程进度指示器，支持多步骤展示、当前步骤高亮、完成标记、步骤控制，适合表单向导、流程引导、任务进度</p>
+                    <div class="card-tags">
+                        <span class="tag">步骤</span>
+                        <span class="tag">进度</span>
+                        <span class="tag">向导</span>
+                    </div>
+                </div>
+            </a>
+
+            <!-- 28. Badge -->
+            <a href="badge/index.html" class="component-card" style="--card-color-1: #667eea; --card-color-2: #764ba2;">
+                <div class="card-header">
+                    <span class="card-icon">🏷️</span>
+                    <h3 class="card-title">徽章组件</h3>
+                </div>
+                <div class="card-body">
+                    <p class="card-description">多样化标签徽章，支持状态徽章、通知徽章、数字提示、颜色分类，适合状态标记、消息提醒、分类标签</p>
+                    <div class="card-tags">
+                        <span class="tag">徽章</span>
+                        <span class="tag">标签</span>
+                        <span class="tag">提示</span>
+                    </div>
+                </div>
+            </a>
+
+            <!-- 29. Tag Input -->
+            <a href="tag-input/index.html" class="component-card" style="--card-color-1: #667eea; --card-color-2: #764ba2;">
+                <div class="card-header">
+                    <span class="card-icon">🏷️</span>
+                    <h3 class="card-title">标签输入组件</h3>
+                </div>
+                <div class="card-body">
+                    <p class="card-description">动态标签输入，支持回车添加、删除标签、建议标签、数量统计，适合关键词输入、分类管理、标签系统</p>
+                    <div class="card-tags">
+                        <span class="tag">标签</span>
+                        <span class="tag">输入</span>
+                        <span class="tag">管理</span>
+                    </div>
+                </div>
+            </a>
+
+            <!-- 30. Carousel -->
+            <a href="carousel/index.html" class="component-card" style="--card-color-1: #667eea; --card-color-2: #764ba2;">
+                <div class="card-header">
+                    <span class="card-icon">🎠</span>
+                    <h3 class="card-title">轮播图组件</h3>
+                </div>
+                <div class="card-body">
+                    <p class="card-description">自动播放轮播图，支持左右切换、指示器、自动轮播、悬停暂停，适合首页banner、产品展示、图片画廊</p>
+                    <div class="card-tags">
+                        <span class="tag">轮播</span>
+                        <span class="tag">幻灯片</span>
+                        <span class="tag">展示</span>
+                    </div>
+                </div>
+            </a>
+
+            <!-- 31. Particle Network -->
+            <a href="particle-network/index.html" class="component-card" style="--card-color-1: #1a1a2e; --card-color-2: #667eea;">
+                <div class="card-header">
+                    <span class="card-icon">🌐</span>
+                    <h3 class="card-title">粒子连线背景</h3>
+                </div>
+                <div class="card-body">
+                    <p class="card-description">动态粒子网络效果，鼠标跟随交互，粒子间智能连线，适合科技网站背景、产品介绍页、创意展示</p>
+                    <div class="card-tags">
+                        <span class="tag">粒子</span>
+                        <span class="tag">背景</span>
+                        <span class="tag">交互</span>
+                    </div>
+                </div>
+            </a>
+
+            <!-- 32. 3D Flip Card -->
+            <a href="flip-card-3d/index.html" class="component-card" style="--card-color-1: #f093fb; --card-color-2: #f5576c;">
+                <div class="card-header">
+                    <span class="card-icon">🎴</span>
+                    <h3 class="card-title">3D翻转卡片</h3>
+                </div>
+                <div class="card-body">
+                    <p class="card-description">鼠标悬停3D翻转效果，正反双面展示，平滑过渡动画，适合产品介绍、人员名片、特性展示</p>
+                    <div class="card-tags">
+                        <span class="tag">3D</span>
+                        <span class="tag">翻转</span>
+                        <span class="tag">卡片</span>
+                    </div>
+                </div>
+            </a>
+
+            <!-- 33. Drag Kanban -->
+            <a href="drag-kanban/index.html" class="component-card" style="--card-color-1: #4facfe; --card-color-2: #00f2fe;">
+                <div class="card-header">
+                    <span class="card-icon">📋</span>
+                    <h3 class="card-title">拖拽排序看板</h3>
+                </div>
+                <div class="card-body">
+                    <p class="card-description">Trello风格任务看板，支持拖拽排序、状态切换、实时统计，适合项目管理、任务跟踪、工作流</p>
+                    <div class="card-tags">
+                        <span class="tag">拖拽</span>
+                        <span class="tag">看板</span>
+                        <span class="tag">任务</span>
+                    </div>
+                </div>
+            </a>
+
+            <!-- 34. Pattern Lock -->
+            <a href="pattern-lock/index.html" class="component-card" style="--card-color-1: #43e97b; --card-color-2: #38f9d7;">
+                <div class="card-header">
+                    <span class="card-icon">🔒</span>
+                    <h3 class="card-title">手势解锁</h3>
+                </div>
+                <div class="card-body">
+                    <p class="card-description">九宫格图案解锁，支持密码设置、验证提示、错误提醒，适合移动应用、隐私保护、安全验证</p>
+                    <div class="card-tags">
+                        <span class="tag">手势</span>
+                        <span class="tag">解锁</span>
+                        <span class="tag">安全</span>
+                    </div>
+                </div>
+            </a>
+
+            <!-- 35. Scratch Card -->
+            <a href="scratch-card/index.html" class="component-card" style="--card-color-1: #fa709a; --card-color-2: #fee140;">
+                <div class="card-header">
+                    <span class="card-icon">🎫</span>
+                    <h3 class="card-title">刮刮卡</h3>
+                </div>
+                <div class="card-body">
+                    <p class="card-description">Canvas刮奖效果，真实刮除体验，进度检测自动揭晓，适合营销活动、抽奖游戏、互动营销</p>
+                    <div class="card-tags">
+                        <span class="tag">刮奖</span>
+                        <span class="tag">Canvas</span>
+                        <span class="tag">游戏</span>
+                    </div>
+                </div>
+            </a>
+
+            <!-- 36. Danmaku -->
+            <a href="danmaku/index.html" class="component-card" style="--card-color-1: #667eea; --card-color-2: #764ba2;">
+                <div class="card-header">
+                    <span class="card-icon">💬</span>
+                    <h3 class="card-title">弹幕系统</h3>
+                </div>
+                <div class="card-body">
+                    <p class="card-description">实时滚动弹幕墙，支持多轨道、颜色选择、速度控制，适合视频网站、直播平台、互动评论</p>
+                    <div class="card-tags">
+                        <span class="tag">弹幕</span>
+                        <span class="tag">评论</span>
+                        <span class="tag">互动</span>
+                    </div>
+                </div>
+            </a>
+
+            <!-- 37. Typewriter -->
+            <a href="typewriter/index.html" class="component-card" style="--card-color-1: #2c3e50; --card-color-2: #34495e;">
+                <div class="card-header">
+                    <span class="card-icon">⌨️</span>
+                    <h3 class="card-title">打字机效果</h3>
+                </div>
+                <div class="card-body">
+                    <p class="card-description">代码逐字显示动画，支持速度调节、光标闪烁、循环播放，适合代码演示、文本动画、欢迎页</p>
+                    <div class="card-tags">
+                        <span class="tag">打字</span>
+                        <span class="tag">动画</span>
+                        <span class="tag">文本</span>
+                    </div>
+                </div>
+            </a>
+
+            <!-- 38. Flip Countdown -->
+            <a href="flip-countdown/index.html" class="component-card" style="--card-color-1: #e74c3c; --card-color-2: #c0392b;">
+                <div class="card-header">
+                    <span class="card-icon">🔢</span>
+                    <h3 class="card-title">翻页倒计时</h3>
+                </div>
+                <div class="card-body">
+                    <p class="card-description">翻牌效果数字倒计时，3D翻转动画，精确到秒，适合活动预告、产品发布、限时优惠</p>
+                    <div class="card-tags">
+                        <span class="tag">倒计时</span>
+                        <span class="tag">翻牌</span>
+                        <span class="tag">3D</span>
+                    </div>
+                </div>
+            </a>
+
+            <!-- 39. Liquid Button -->
+            <a href="liquid-button/index.html" class="component-card" style="--card-color-1: #4facfe; --card-color-2: #00f2fe;">
+                <div class="card-header">
+                    <span class="card-icon">💧</span>
+                    <h3 class="card-title">液态按钮</h3>
+                </div>
+                <div class="card-body">
+                    <p class="card-description">悬停液态波动效果，流体动画，渐变色彩，适合创意网站、产品按钮、特色交互</p>
+                    <div class="card-tags">
+                        <span class="tag">液态</span>
+                        <span class="tag">按钮</span>
+                        <span class="tag">动效</span>
+                    </div>
+                </div>
+            </a>
+
+            <!-- 40. Neon Text -->
+            <a href="neon-text/index.html" class="component-card" style="--card-color-1: #f093fb; --card-color-2: #f5576c;">
+                <div class="card-header">
+                    <span class="card-icon">💡</span>
+                    <h3 class="card-title">霓虹灯文字</h3>
+                </div>
+                <div class="card-body">
+                    <p class="card-description">闪烁发光霓虹灯效果，多重阴影层叠，随机闪烁动画，适合标题装饰、夜店风格、艺术展示</p>
+                    <div class="card-tags">
+                        <span class="tag">霓虹</span>
+                        <span class="tag">发光</span>
+                        <span class="tag">文字</span>
+                    </div>
+                </div>
+            </a>
+
+            <!-- 41. Drawing Board -->
+            <a href="drawing-board/index.html" class="component-card" style="--card-color-1: #667eea; --card-color-2: #764ba2;">
+                <div class="card-header">
+                    <span class="card-icon">🎨</span>
+                    <h3 class="card-title">绘图板</h3>
+                </div>
+                <div class="card-body">
+                    <p class="card-description">Canvas画板工具，支持画笔、橡皮擦、线条、图形绘制，颜色/粗细调节，适合涂鸦、标注、草图</p>
+                    <div class="card-tags">
+                        <span class="tag">绘图</span>
+                        <span class="tag">Canvas</span>
+                        <span class="tag">工具</span>
+                    </div>
+                </div>
+            </a>
+
+            <!-- 42. Image Compare -->
+            <a href="image-compare/index.html" class="component-card" style="--card-color-1: #1e3c72; --card-color-2: #00bcd4;">
+                <div class="card-header">
+                    <span class="card-icon">🖼️</span>
+                    <h3 class="card-title">图片对比滑块</h3>
+                </div>
+                <div class="card-body">
+                    <p class="card-description">前后对比图片滑动查看，支持拖拽分割线、即时对比，适合效果展示、产品对比、修复对比</p>
+                    <div class="card-tags">
+                        <span class="tag">对比</span>
+                        <span class="tag">图片</span>
+                        <span class="tag">滑块</span>
+                    </div>
+                </div>
+            </a>
+
+            <!-- 43. QR Code Generator -->
+            <a href="qrcode-generator/index.html" class="component-card" style="--card-color-1: #2c3e50; --card-color-2: #34495e;">
+                <div class="card-header">
+                    <span class="card-icon">📱</span>
+                    <h3 class="card-title">二维码生成器</h3>
+                </div>
+                <div class="card-body">
+                    <p class="card-description">实时生成二维码，支持文本/链接/名片，尺寸/容错级别调节，下载PNG，适合链接分享、名片制作</p>
+                    <div class="card-tags">
+                        <span class="tag">二维码</span>
+                        <span class="tag">生成</span>
+                        <span class="tag">分享</span>
+                    </div>
+                </div>
+            </a>
+
+            <!-- 44. Markdown Editor -->
+            <a href="markdown-editor/index.html" class="component-card" style="--card-color-1: #667eea; --card-color-2: #764ba2;">
+                <div class="card-header">
+                    <span class="card-icon">📝</span>
+                    <h3 class="card-title">Markdown编辑器</h3>
+                </div>
+                <div class="card-body">
+                    <p class="card-description">分屏实时预览编辑器，工具栏快捷插入，支持完整Markdown语法，适合文档编写、博客创作</p>
+                    <div class="card-tags">
+                        <span class="tag">Markdown</span>
+                        <span class="tag">编辑器</span>
+                        <span class="tag">预览</span>
+                    </div>
+                </div>
+            </a>
+
+            <!-- 45. Dashboard Gauge -->
+            <a href="dashboard-gauge/index.html" class="component-card" style="--card-color-1: #1a1a2e; --card-color-2: #667eea;">
+                <div class="card-header">
+                    <span class="card-icon">🚗</span>
+                    <h3 class="card-title">动态仪表盘</h3>
+                </div>
+                <div class="card-body">
+                    <p class="card-description">汽车仪表盘风格仪表，Canvas绘制指针、刻度，动态数据展示，适合数据监控、性能展示</p>
+                    <div class="card-tags">
+                        <span class="tag">仪表盘</span>
+                        <span class="tag">Canvas</span>
+                        <span class="tag">数据</span>
+                    </div>
+                </div>
+            </a>
+
+            <!-- 46. Wave Progress -->
+            <a href="wave-progress/index.html" class="component-card" style="--card-color-1: #667eea; --card-color-2: #764ba2;">
+                <div class="card-header">
+                    <span class="card-icon">🌊</span>
+                    <h3 class="card-title">波浪进度条</h3>
+                </div>
+                <div class="card-body">
+                    <p class="card-description">液体波浪效果进度指示，平滑波动动画，滑块调节，适合加载进度、容量展示、百分比显示</p>
+                    <div class="card-tags">
+                        <span class="tag">波浪</span>
+                        <span class="tag">进度</span>
+                        <span class="tag">液体</span>
+                    </div>
+                </div>
+            </a>
+
+            <!-- 47. Radar Chart -->
+            <a href="radar-chart/index.html" class="component-card" style="--card-color-1: #667eea; --card-color-2: #764ba2;">
+                <div class="card-header">
+                    <span class="card-icon">📡</span>
+                    <h3 class="card-title">雷达图</h3>
+                </div>
+                <div class="card-body">
+                    <p class="card-description">多维数据对比雷达图，支持多数据集、网格线、图例，适合能力分析、产品对比、性能评估</p>
+                    <div class="card-tags">
+                        <span class="tag">雷达图</span>
+                        <span class="tag">数据</span>
+                        <span class="tag">对比</span>
+                    </div>
+                </div>
+            </a>
+
+            <!-- 48. Ripple Effect -->
+            <a href="ripple-effect/index.html" class="component-card" style="--card-color-1: #667eea; --card-color-2: #764ba2;">
+                <div class="card-header">
+                    <span class="card-icon">💧</span>
+                    <h3 class="card-title">水波纹扩散</h3>
+                </div>
+                <div class="card-body">
+                    <p class="card-description">点击产生水波纹动画，多圈扩散效果，透明度渐变，适合交互反馈、点击特效、动态背景</p>
+                    <div class="card-tags">
+                        <span class="tag">水波纹</span>
+                        <span class="tag">扩散</span>
+                        <span class="tag">动画</span>
+                    </div>
+                </div>
+            </a>
+
+            <!-- 49. Starry Sky -->
+            <a href="starry-sky/index.html" class="component-card" style="--card-color-1: #0a0a0a; --card-color-2: #1a1a2e;">
+                <div class="card-header">
+                    <span class="card-icon">⭐</span>
+                    <h3 class="card-title">星空背景</h3>
+                </div>
+                <div class="card-body">
+                    <p class="card-description">动态星星闪烁+流星效果，粒子系统模拟，随机生成，适合夜间模式、浪漫背景、科幻主题</p>
+                    <div class="card-tags">
+                        <span class="tag">星空</span>
+                        <span class="tag">流星</span>
+                        <span class="tag">背景</span>
+                    </div>
+                </div>
+            </a>
+
+            <!-- 50. Matrix Rain -->
+            <a href="matrix-rain/index.html" class="component-card" style="--card-color-1: #000000; --card-color-2: #00ff00;">
+                <div class="card-header">
+                    <span class="card-icon">💻</span>
+                    <h3 class="card-title">矩阵雨</h3>
+                </div>
+                <div class="card-body">
+                    <p class="card-description">黑客帝国代码雨效果，字符瀑布流，渐变透明度，适合科技背景、黑客风格、创意装饰</p>
+                    <div class="card-tags">
+                        <span class="tag">矩阵</span>
+                        <span class="tag">代码雨</span>
+                        <span class="tag">特效</span>
+                    </div>
+                </div>
+            </a>
+
+            <!-- 51. Particle Counter -->
+            <a href="particle-counter/index.html" class="component-card" style="--card-color-1: #667eea; --card-color-2: #764ba2;">
+                <div class="card-header">
+                    <span class="card-icon">💥</span>
+                    <h3 class="card-title">动态粒子统计</h3>
+                </div>
+                <div class="card-body">
+                    <p class="card-description">数字增长配合粒子爆炸效果，平滑数字动画，Canvas粒子系统，适合数据展示、统计看板</p>
+                    <div class="card-tags">
+                        <span class="tag">统计</span>
+                        <span class="tag">粒子</span>
+                        <span class="tag">动画</span>
+                    </div>
+                </div>
+            </a>
+
+            <!-- 52. Music Player -->
+            <a href="music-player/index.html" class="component-card" style="--card-color-1: #667eea; --card-color-2: #764ba2;">
+                <div class="card-header">
+                    <span class="card-icon">🎵</span>
+                    <h3 class="card-title">音乐播放器</h3>
+                </div>
+                <div class="card-body">
+                    <p class="card-description">完整音频播放UI，支持播放控制、进度条、音量调节、播放列表，适合音乐网站、音频应用</p>
+                    <div class="card-tags">
+                        <span class="tag">音乐</span>
+                        <span class="tag">播放器</span>
+                        <span class="tag">音频</span>
+                    </div>
+                </div>
+            </a>
+
+            <!-- 53. Audio Visualizer -->
+            <a href="audio-visualizer/index.html" class="component-card" style="--card-color-1: #000000; --card-color-2: #1a0a2e;">
+                <div class="card-header">
+                    <span class="card-icon">🎵</span>
+                    <h3 class="card-title">音频可视化</h3>
+                </div>
+                <div class="card-body">
+                    <p class="card-description">音频频谱动态展示，四种可视化模式（柱状图/波形/环形/粒子），适合音乐应用、DJ工具</p>
+                    <div class="card-tags">
+                        <span class="tag">音频</span>
+                        <span class="tag">可视化</span>
+                        <span class="tag">频谱</span>
+                    </div>
+                </div>
+            </a>
+
+            <!-- 54. Video Danmaku -->
+            <a href="video-danmaku/index.html" class="component-card" style="--card-color-1: #667eea; --card-color-2: #764ba2;">
+                <div class="card-header">
+                    <span class="card-icon">📺</span>
+                    <h3 class="card-title">视频弹幕播放器</h3>
+                </div>
+                <div class="card-body">
+                    <p class="card-description">带弹幕系统的视频播放器，支持实时发送、颜色选择、轨道分配，适合视频网站、在线课程</p>
+                    <div class="card-tags">
+                        <span class="tag">视频</span>
+                        <span class="tag">弹幕</span>
+                        <span class="tag">播放器</span>
+                    </div>
+                </div>
+            </a>
+
+            <!-- 55. Particle Text -->
+            <a href="particle-text/index.html" class="component-card" style="--card-color-1: #0a0a0a; --card-color-2: #1a1a2e;">
+                <div class="card-header">
+                    <span class="card-icon">✨</span>
+                    <h3 class="card-title">粒子文字</h3>
+                </div>
+                <div class="card-body">
+                    <p class="card-description">文字转化为粒子汇聚效果，鼠标交互排斥，动态文本输入，适合创意标题、品牌展示、特效文字</p>
+                    <div class="card-tags">
+                        <span class="tag">粒子</span>
+                        <span class="tag">文字</span>
+                        <span class="tag">特效</span>
+                    </div>
+                </div>
+            </a>
+        </div>
+
+        <!-- Footer -->
+        <div class="footer">
+            <div class="footer-title">✨ 特点说明</div>
+            <p>• 57个精品组件，98%纯原生实现（仅QRCode和Markdown使用轻量库）<br>
+               • 每个组件都有独立完整的功能和美观的UI设计<br>
+               • 涵盖交互、视觉、工具、数据可视化、媒体、特效等多个类别<br>
+               • 所有组件支持响应式设计，适配移动端和桌面端</p>
+        </div>
+    </div>
+</body>
+</html>

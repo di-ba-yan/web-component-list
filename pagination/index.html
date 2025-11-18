@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>分页器 - Pagination</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+        .container { max-width: 1000px; margin: 0 auto; }
+        .header { text-align: center; color: white; margin-bottom: 30px; }
+        .title { font-size: clamp(1.8rem, 5vw, 2.5rem); font-weight: 700; margin-bottom: 10px; }
+        .section { background: white; border-radius: 15px; padding: 30px; margin-bottom: 20px; box-shadow: 0 10px 40px rgba(0, 0, 0, 0.2); }
+        .section-title { font-size: 1.2rem; font-weight: 700; margin-bottom: 20px; color: #2c3e50; }
+        .pagination { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; justify-content: center; }
+        .page-btn { padding: 10px 16px; border: 2px solid #e0e0e0; background: white; color: #555; border-radius: 6px; cursor: pointer; font-weight: 600; transition: all 0.3s ease; }
+        .page-btn:hover { border-color: #667eea; background: #f8f9fa; }
+        .page-btn.active { background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; border-color: #667eea; }
+        .page-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+        .page-dots { padding: 10px; color: #999; }
+        .page-info { color: #7f8c8d; font-size: 0.9rem; text-align: center; margin-top: 15px; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1 class="title">📄 分页器</h1>
+            <p style="opacity: 0.9;">多种样式的分页导航组件</p>
+        </div>
+
+        <div class="section">
+            <div class="section-title">基础分页</div>
+            <div class="pagination" id="pagination1"></div>
+            <div class="page-info" id="info1"></div>
+        </div>
+
+        <div class="section">
+            <div class="section-title">简洁分页</div>
+            <div class="pagination" id="pagination2"></div>
+            <div class="page-info" id="info2"></div>
+        </div>
+    </div>
+
+    <script>
+        class Pagination {
+            constructor(containerId, infoId, totalPages = 20) {
+                this.container = document.getElementById(containerId);
+                this.infoElement = document.getElementById(infoId);
+                this.totalPages = totalPages;
+                this.currentPage = 1;
+                this.render();
+            }
+
+            render() {
+                this.container.innerHTML = '';
+
+                // Previous button
+                const prev = this.createButton('‹ 上一页', () => this.goToPage(this.currentPage - 1), this.currentPage === 1);
+                this.container.appendChild(prev);
+
+                // Page numbers
+                const pages = this.getPageNumbers();
+                pages.forEach(page => {
+                    if (page === '...') {
+                        const dots = document.createElement('span');
+                        dots.className = 'page-dots';
+                        dots.textContent = '...';
+                        this.container.appendChild(dots);
+                    } else {
+                        const btn = this.createButton(page, () => this.goToPage(page), false, page === this.currentPage);
+                        this.container.appendChild(btn);
+                    }
+                });
+
+                // Next button
+                const next = this.createButton('下一页 ›', () => this.goToPage(this.currentPage + 1), this.currentPage === this.totalPages);
+                this.container.appendChild(next);
+
+                // Update info
+                this.updateInfo();
+            }
+
+            createButton(text, onClick, disabled = false, active = false) {
+                const btn = document.createElement('button');
+                btn.className = 'page-btn' + (active ? ' active' : '');
+                btn.textContent = text;
+                btn.disabled = disabled;
+                btn.addEventListener('click', onClick);
+                return btn;
+            }
+
+            getPageNumbers() {
+                const pages = [];
+                const current = this.currentPage;
+                const total = this.totalPages;
+
+                if (total <= 7) {
+                    for (let i = 1; i <= total; i++) pages.push(i);
+                } else {
+                    if (current <= 4) {
+                        for (let i = 1; i <= 5; i++) pages.push(i);
+                        pages.push('...');
+                        pages.push(total);
+                    } else if (current >= total - 3) {
+                        pages.push(1);
+                        pages.push('...');
+                        for (let i = total - 4; i <= total; i++) pages.push(i);
+                    } else {
+                        pages.push(1);
+                        pages.push('...');
+                        for (let i = current - 1; i <= current + 1; i++) pages.push(i);
+                        pages.push('...');
+                        pages.push(total);
+                    }
+                }
+                return pages;
+            }
+
+            goToPage(page) {
+                if (page < 1 || page > this.totalPages || page === this.currentPage) return;
+                this.currentPage = page;
+                this.render();
+            }
+
+            updateInfo() {
+                const start = (this.currentPage - 1) * 10 + 1;
+                const end = Math.min(this.currentPage * 10, this.totalPages * 10);
+                const total = this.totalPages * 10;
+                this.infoElement.textContent = `显示 ${start}-${end} 条，共 ${total} 条`;
+            }
+        }
+
+        new Pagination('pagination1', 'info1', 20);
+        new Pagination('pagination2', 'info2', 10);
+    </script>
+</body>
+</html>

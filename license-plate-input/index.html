@@ -1,0 +1,641 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>车牌号输入 - License Plate Input</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .container {
+            width: 100%;
+            max-width: 600px;
+        }
+
+        .card {
+            background: white;
+            border-radius: 20px;
+            padding: 40px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+        }
+
+        .title {
+            text-align: center;
+            color: #2c3e50;
+            margin-bottom: 10px;
+            font-size: 2rem;
+            font-weight: 700;
+        }
+
+        .subtitle {
+            text-align: center;
+            color: #7f8c8d;
+            margin-bottom: 30px;
+            font-size: 1rem;
+        }
+
+        .plate-type-toggle {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 30px;
+            background: #f8f9fa;
+            padding: 5px;
+            border-radius: 10px;
+        }
+
+        .type-btn {
+            flex: 1;
+            padding: 12px;
+            border: none;
+            border-radius: 8px;
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            background: transparent;
+            color: #7f8c8d;
+        }
+
+        .type-btn.active {
+            background: white;
+            color: #2c3e50;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+        }
+
+        .plate-preview {
+            margin-bottom: 30px;
+            padding: 20px;
+            background: #f8f9fa;
+            border-radius: 15px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100px;
+        }
+
+        .plate {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            padding: 15px 20px;
+            border-radius: 8px;
+            font-family: 'Courier New', monospace;
+            font-size: 2rem;
+            font-weight: 700;
+            letter-spacing: 3px;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
+            border: 3px solid #333;
+        }
+
+        .plate.blue {
+            background: linear-gradient(180deg, #0C5DA5 0%, #094a87 100%);
+            color: white;
+        }
+
+        .plate.green {
+            background: linear-gradient(180deg, #00A651 0%, #008941 100%);
+            color: white;
+        }
+
+        .plate-dot {
+            color: white;
+            font-size: 1.5rem;
+        }
+
+        .input-section {
+            margin-bottom: 30px;
+        }
+
+        .section-title {
+            font-size: 0.9rem;
+            color: #7f8c8d;
+            margin-bottom: 10px;
+            font-weight: 600;
+        }
+
+        .input-group {
+            display: flex;
+            gap: 8px;
+            justify-content: center;
+        }
+
+        .plate-input {
+            width: 50px;
+            height: 60px;
+            text-align: center;
+            font-size: 1.8rem;
+            font-weight: 700;
+            font-family: 'Courier New', monospace;
+            border: 2px solid #ddd;
+            border-radius: 8px;
+            outline: none;
+            transition: all 0.3s ease;
+            text-transform: uppercase;
+        }
+
+        .plate-input:focus {
+            border-color: #667eea;
+            box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+            transform: scale(1.05);
+        }
+
+        .plate-input.error {
+            border-color: #e74c3c;
+            animation: shake 0.5s;
+        }
+
+        .plate-input.province {
+            font-size: 1.5rem;
+        }
+
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            25% { transform: translateX(-5px); }
+            75% { transform: translateX(5px); }
+        }
+
+        .keyboard {
+            display: grid;
+            grid-template-columns: repeat(7, 1fr);
+            gap: 8px;
+            margin-bottom: 20px;
+        }
+
+        .keyboard.hidden {
+            display: none;
+        }
+
+        .key {
+            padding: 12px;
+            background: white;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            text-align: center;
+        }
+
+        .key:hover {
+            background: #667eea;
+            color: white;
+            border-color: #667eea;
+            transform: translateY(-2px);
+        }
+
+        .key:active {
+            transform: translateY(0);
+        }
+
+        .actions {
+            display: flex;
+            gap: 10px;
+        }
+
+        .btn {
+            flex: 1;
+            padding: 15px;
+            border: none;
+            border-radius: 10px;
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(102, 126, 234, 0.4);
+        }
+
+        .btn-secondary {
+            background: #f8f9fa;
+            color: #7f8c8d;
+        }
+
+        .btn-secondary:hover {
+            background: #e9ecef;
+        }
+
+        .result {
+            margin-top: 20px;
+            padding: 15px;
+            background: #e8f5e9;
+            border-radius: 10px;
+            text-align: center;
+            font-weight: 600;
+            color: #2e7d32;
+            display: none;
+        }
+
+        .result.show {
+            display: block;
+        }
+
+        .examples {
+            margin-top: 20px;
+            padding: 20px;
+            background: #f8f9fa;
+            border-radius: 10px;
+        }
+
+        .examples-title {
+            font-size: 0.9rem;
+            color: #7f8c8d;
+            margin-bottom: 10px;
+            font-weight: 600;
+        }
+
+        .example-list {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+
+        .example-item {
+            padding: 8px 15px;
+            background: white;
+            border-radius: 6px;
+            font-family: 'Courier New', monospace;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            border: 2px solid transparent;
+        }
+
+        .example-item:hover {
+            border-color: #667eea;
+            transform: translateY(-2px);
+        }
+
+        @media (max-width: 600px) {
+            .plate {
+                font-size: 1.5rem;
+                letter-spacing: 2px;
+                padding: 12px 15px;
+            }
+
+            .plate-input {
+                width: 40px;
+                height: 50px;
+                font-size: 1.5rem;
+            }
+
+            .keyboard {
+                grid-template-columns: repeat(5, 1fr);
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="card">
+            <h1 class="title">🚗 车牌号输入</h1>
+            <p class="subtitle">支持普通车牌和新能源车牌</p>
+
+            <!-- Type Toggle -->
+            <div class="plate-type-toggle">
+                <button class="type-btn active" data-type="blue">🔵 普通车牌</button>
+                <button class="type-btn" data-type="green">🟢 新能源</button>
+            </div>
+
+            <!-- Preview -->
+            <div class="plate-preview">
+                <div class="plate blue" id="platePreview">
+                    <span id="previewText">京A12345</span>
+                </div>
+            </div>
+
+            <!-- Input Section -->
+            <div class="input-section">
+                <div class="section-title">请输入车牌号码</div>
+                <div class="input-group">
+                    <input type="text" class="plate-input province" id="province" maxlength="1" placeholder="京" readonly>
+                    <input type="text" class="plate-input" id="letter" maxlength="1" placeholder="A">
+                    <input type="text" class="plate-input" id="char1" maxlength="1" placeholder="1">
+                    <input type="text" class="plate-input" id="char2" maxlength="1" placeholder="2">
+                    <input type="text" class="plate-input" id="char3" maxlength="1" placeholder="3">
+                    <input type="text" class="plate-input" id="char4" maxlength="1" placeholder="4">
+                    <input type="text" class="plate-input" id="char5" maxlength="1" placeholder="5">
+                </div>
+            </div>
+
+            <!-- Province Keyboard -->
+            <div class="keyboard" id="provinceKeyboard">
+                <div class="key" data-value="京">京</div>
+                <div class="key" data-value="沪">沪</div>
+                <div class="key" data-value="粤">粤</div>
+                <div class="key" data-value="津">津</div>
+                <div class="key" data-value="冀">冀</div>
+                <div class="key" data-value="晋">晋</div>
+                <div class="key" data-value="蒙">蒙</div>
+                <div class="key" data-value="辽">辽</div>
+                <div class="key" data-value="吉">吉</div>
+                <div class="key" data-value="黑">黑</div>
+                <div class="key" data-value="苏">苏</div>
+                <div class="key" data-value="浙">浙</div>
+                <div class="key" data-value="皖">皖</div>
+                <div class="key" data-value="闽">闽</div>
+                <div class="key" data-value="赣">赣</div>
+                <div class="key" data-value="鲁">鲁</div>
+                <div class="key" data-value="豫">豫</div>
+                <div class="key" data-value="鄂">鄂</div>
+                <div class="key" data-value="湘">湘</div>
+                <div class="key" data-value="桂">桂</div>
+                <div class="key" data-value="琼">琼</div>
+                <div class="key" data-value="渝">渝</div>
+                <div class="key" data-value="川">川</div>
+                <div class="key" data-value="贵">贵</div>
+                <div class="key" data-value="云">云</div>
+                <div class="key" data-value="藏">藏</div>
+                <div class="key" data-value="陕">陕</div>
+                <div class="key" data-value="甘">甘</div>
+                <div class="key" data-value="青">青</div>
+                <div class="key" data-value="宁">宁</div>
+                <div class="key" data-value="新">新</div>
+            </div>
+
+            <!-- Actions -->
+            <div class="actions">
+                <button class="btn btn-secondary" id="clearBtn">清空</button>
+                <button class="btn btn-primary" id="submitBtn">确认提交</button>
+            </div>
+
+            <!-- Result -->
+            <div class="result" id="result"></div>
+
+            <!-- Examples -->
+            <div class="examples">
+                <div class="examples-title">💡 快速填充示例</div>
+                <div class="example-list">
+                    <div class="example-item" data-plate="京A12345">京A12345</div>
+                    <div class="example-item" data-plate="沪B88888">沪B88888</div>
+                    <div class="example-item" data-plate="粤C66666">粤C66666</div>
+                    <div class="example-item" data-plate="浙AD12345" data-type="green">浙AD12345</div>
+                    <div class="example-item" data-plate="苏EF88888" data-type="green">苏EF88888</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        class LicensePlateInput {
+            constructor() {
+                this.type = 'blue';
+                this.inputs = {
+                    province: document.getElementById('province'),
+                    letter: document.getElementById('letter'),
+                    char1: document.getElementById('char1'),
+                    char2: document.getElementById('char2'),
+                    char3: document.getElementById('char3'),
+                    char4: document.getElementById('char4'),
+                    char5: document.getElementById('char5')
+                };
+
+                this.provinceKeyboard = document.getElementById('provinceKeyboard');
+                this.platePreview = document.getElementById('platePreview');
+                this.previewText = document.getElementById('previewText');
+
+                this.init();
+                this.bindEvents();
+            }
+
+            init() {
+                // Set default
+                this.inputs.province.value = '京';
+                this.updatePreview();
+            }
+
+            bindEvents() {
+                // Type toggle
+                document.querySelectorAll('.type-btn').forEach(btn => {
+                    btn.addEventListener('click', () => {
+                        document.querySelectorAll('.type-btn').forEach(b => b.classList.remove('active'));
+                        btn.classList.add('active');
+                        this.type = btn.dataset.type;
+                        this.platePreview.className = `plate ${this.type}`;
+                        this.updatePreview();
+                    });
+                });
+
+                // Province keyboard
+                this.provinceKeyboard.querySelectorAll('.key').forEach(key => {
+                    key.addEventListener('click', () => {
+                        this.inputs.province.value = key.dataset.value;
+                        this.provinceKeyboard.classList.add('hidden');
+                        this.inputs.letter.focus();
+                        this.updatePreview();
+                    });
+                });
+
+                // Province input click - show keyboard
+                this.inputs.province.addEventListener('click', () => {
+                    this.provinceKeyboard.classList.toggle('hidden');
+                });
+
+                // Auto-focus and validation
+                Object.entries(this.inputs).forEach(([key, input]) => {
+                    if (key === 'province') return;
+
+                    input.addEventListener('input', (e) => {
+                        let value = e.target.value.toUpperCase();
+
+                        // Validation
+                        if (key === 'letter') {
+                            value = value.replace(/[^A-Z]/g, '');
+                        } else {
+                            value = value.replace(/[^A-Z0-9]/g, '');
+                        }
+
+                        e.target.value = value;
+
+                        // Auto-focus to next
+                        if (value.length === 1) {
+                            const keys = Object.keys(this.inputs);
+                            const currentIndex = keys.indexOf(key);
+                            if (currentIndex < keys.length - 1) {
+                                const nextKey = keys[currentIndex + 1];
+                                this.inputs[nextKey].focus();
+                            }
+                        }
+
+                        this.updatePreview();
+                    });
+
+                    input.addEventListener('keydown', (e) => {
+                        if (e.key === 'Backspace' && !e.target.value) {
+                            const keys = Object.keys(this.inputs);
+                            const currentIndex = keys.indexOf(key);
+                            if (currentIndex > 1) {
+                                const prevKey = keys[currentIndex - 1];
+                                this.inputs[prevKey].focus();
+                            }
+                        }
+                    });
+                });
+
+                // Clear button
+                document.getElementById('clearBtn').addEventListener('click', () => {
+                    this.clear();
+                });
+
+                // Submit button
+                document.getElementById('submitBtn').addEventListener('click', () => {
+                    this.submit();
+                });
+
+                // Example items
+                document.querySelectorAll('.example-item').forEach(item => {
+                    item.addEventListener('click', () => {
+                        this.fillExample(item.dataset.plate, item.dataset.type || 'blue');
+                    });
+                });
+            }
+
+            updatePreview() {
+                const province = this.inputs.province.value || '';
+                const letter = this.inputs.letter.value || '';
+                const chars = [
+                    this.inputs.char1.value || '',
+                    this.inputs.char2.value || '',
+                    this.inputs.char3.value || '',
+                    this.inputs.char4.value || '',
+                    this.inputs.char5.value || ''
+                ].join('');
+
+                let preview = province + letter + chars;
+
+                // For green plates (new energy), add dot after 5th char if 7 chars
+                if (this.type === 'green' && preview.length >= 6) {
+                    preview = preview.slice(0, 6) + '·' + preview.slice(6);
+                }
+
+                this.previewText.textContent = preview || '车牌预览';
+            }
+
+            validate() {
+                const errors = [];
+
+                if (!this.inputs.province.value) {
+                    errors.push('province');
+                }
+
+                if (!/^[A-Z]$/.test(this.inputs.letter.value)) {
+                    errors.push('letter');
+                }
+
+                ['char1', 'char2', 'char3', 'char4', 'char5'].forEach(key => {
+                    if (!/^[A-Z0-9]$/.test(this.inputs[key].value)) {
+                        errors.push(key);
+                    }
+                });
+
+                // Show errors
+                Object.keys(this.inputs).forEach(key => {
+                    if (errors.includes(key)) {
+                        this.inputs[key].classList.add('error');
+                        setTimeout(() => this.inputs[key].classList.remove('error'), 500);
+                    }
+                });
+
+                return errors.length === 0;
+            }
+
+            getValue() {
+                const province = this.inputs.province.value;
+                const letter = this.inputs.letter.value;
+                const chars = [
+                    this.inputs.char1.value,
+                    this.inputs.char2.value,
+                    this.inputs.char3.value,
+                    this.inputs.char4.value,
+                    this.inputs.char5.value
+                ].join('');
+
+                let plate = province + letter + chars;
+
+                // For green plates, add dot
+                if (this.type === 'green') {
+                    plate = plate.slice(0, 6) + '·' + plate.slice(6);
+                }
+
+                return {
+                    plate: plate,
+                    type: this.type,
+                    province: province,
+                    letter: letter,
+                    chars: chars
+                };
+            }
+
+            clear() {
+                this.inputs.letter.value = '';
+                this.inputs.char1.value = '';
+                this.inputs.char2.value = '';
+                this.inputs.char3.value = '';
+                this.inputs.char4.value = '';
+                this.inputs.char5.value = '';
+                this.updatePreview();
+                this.inputs.province.focus();
+                document.getElementById('result').classList.remove('show');
+            }
+
+            submit() {
+                if (!this.validate()) {
+                    return;
+                }
+
+                const data = this.getValue();
+                const result = document.getElementById('result');
+                result.textContent = `✓ 车牌号已提交: ${data.plate} (${data.type === 'blue' ? '普通车牌' : '新能源车牌'})`;
+                result.classList.add('show');
+
+                console.log('Submitted license plate:', data);
+            }
+
+            fillExample(plate, type) {
+                // Set type
+                document.querySelectorAll('.type-btn').forEach(btn => {
+                    if (btn.dataset.type === type) {
+                        btn.click();
+                    }
+                });
+
+                // Fill values
+                this.inputs.province.value = plate[0];
+                this.inputs.letter.value = plate[1];
+                this.inputs.char1.value = plate[2];
+                this.inputs.char2.value = plate[3];
+                this.inputs.char3.value = plate[4];
+                this.inputs.char4.value = plate[5];
+                this.inputs.char5.value = plate[6];
+
+                this.updatePreview();
+                this.provinceKeyboard.classList.add('hidden');
+            }
+        }
+
+        const licensePlateInput = new LicensePlateInput();
+    </script>
+</body>
+</html>

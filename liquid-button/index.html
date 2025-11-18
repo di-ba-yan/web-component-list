@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>液态按钮 - Liquid Button</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: #1a1a2e;
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+        .container {
+            text-align: center;
+            max-width: 800px;
+        }
+        .title {
+            font-size: 3rem;
+            font-weight: 700;
+            color: white;
+            margin-bottom: 50px;
+        }
+        .buttons-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 40px;
+            margin-bottom: 50px;
+        }
+        .liquid-button {
+            position: relative;
+            padding: 20px 40px;
+            font-size: 1.2rem;
+            font-weight: 600;
+            color: white;
+            background: transparent;
+            border: 3px solid;
+            border-radius: 50px;
+            cursor: pointer;
+            overflow: hidden;
+            transition: all 0.3s ease;
+        }
+        .liquid-button::before {
+            content: '';
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            width: 0;
+            height: 0;
+            border-radius: 50%;
+            transform: translate(-50%, -50%);
+            transition: width 0.6s ease, height 0.6s ease;
+            z-index: -1;
+        }
+        .liquid-button:hover::before {
+            width: 300%;
+            height: 300%;
+        }
+        .liquid-button.style-1 {
+            border-color: #00f2fe;
+            color: #00f2fe;
+        }
+        .liquid-button.style-1::before {
+            background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+        }
+        .liquid-button.style-1:hover {
+            color: white;
+            box-shadow: 0 0 20px rgba(0, 242, 254, 0.6);
+        }
+        .liquid-button.style-2 {
+            border-color: #f093fb;
+            color: #f093fb;
+        }
+        .liquid-button.style-2::before {
+            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+        }
+        .liquid-button.style-2:hover {
+            color: white;
+            box-shadow: 0 0 20px rgba(240, 147, 251, 0.6);
+        }
+        .liquid-button.style-3 {
+            border-color: #43e97b;
+            color: #43e97b;
+        }
+        .liquid-button.style-3::before {
+            background: linear-gradient(135deg, #43e97b 0%, #38f9d7 100%);
+        }
+        .liquid-button.style-3:hover {
+            color: white;
+            box-shadow: 0 0 20px rgba(67, 233, 123, 0.6);
+        }
+        .liquid-button.style-4 {
+            border-color: #fa709a;
+            color: #fa709a;
+        }
+        .liquid-button.style-4::before {
+            background: linear-gradient(135deg, #fa709a 0%, #fee140 100%);
+        }
+        .liquid-button.style-4:hover {
+            color: white;
+            box-shadow: 0 0 20px rgba(250, 112, 154, 0.6);
+        }
+        .liquid-button.style-5 {
+            border-color: #667eea;
+            color: #667eea;
+        }
+        .liquid-button.style-5::before {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        }
+        .liquid-button.style-5:hover {
+            color: white;
+            box-shadow: 0 0 20px rgba(102, 126, 234, 0.6);
+        }
+        .liquid-button.style-6 {
+            border-color: #ffa751;
+            color: #ffa751;
+        }
+        .liquid-button.style-6::before {
+            background: linear-gradient(135deg, #ffa751 0%, #ffe259 100%);
+        }
+        .liquid-button.style-6:hover {
+            color: white;
+            box-shadow: 0 0 20px rgba(255, 167, 81, 0.6);
+        }
+        .info {
+            color: rgba(255, 255, 255, 0.6);
+            font-size: 1.1rem;
+            margin-top: 30px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1 class="title">💧 液态按钮</h1>
+
+        <div class="buttons-grid">
+            <button class="liquid-button style-1">悬停我</button>
+            <button class="liquid-button style-2">点击我</button>
+            <button class="liquid-button style-3">试试看</button>
+            <button class="liquid-button style-4">立即体验</button>
+            <button class="liquid-button style-5">开始使用</button>
+            <button class="liquid-button style-6">了解更多</button>
+        </div>
+
+        <p class="info">💡 悬停按钮查看液态波动效果</p>
+    </div>
+
+    <script>
+        document.querySelectorAll('.liquid-button').forEach(button => {
+            button.addEventListener('click', function() {
+                this.style.transform = 'scale(0.95)';
+                setTimeout(() => {
+                    this.style.transform = 'scale(1)';
+                }, 200);
+            });
+        });
+    </script>
+</body>
+</html>

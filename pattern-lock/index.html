@@ -1,0 +1,379 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>手势解锁 - Pattern Lock</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+        .container {
+            text-align: center;
+            max-width: 500px;
+            width: 100%;
+        }
+        .header {
+            color: white;
+            margin-bottom: 30px;
+        }
+        .title {
+            font-size: 2.5rem;
+            font-weight: 700;
+            margin-bottom: 10px;
+        }
+        .subtitle {
+            font-size: 1.1rem;
+            opacity: 0.9;
+        }
+        .lock-container {
+            background: white;
+            border-radius: 20px;
+            padding: 30px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+        }
+        canvas {
+            display: block;
+            margin: 0 auto;
+            cursor: pointer;
+            touch-action: none;
+        }
+        .status {
+            margin-top: 20px;
+            padding: 15px;
+            border-radius: 10px;
+            font-weight: 600;
+            font-size: 1rem;
+            transition: all 0.3s ease;
+        }
+        .status.idle {
+            background: #f8f9fa;
+            color: #7f8c8d;
+        }
+        .status.drawing {
+            background: #e3f2fd;
+            color: #1976d2;
+        }
+        .status.success {
+            background: #c8e6c9;
+            color: #388e3c;
+        }
+        .status.error {
+            background: #ffcdd2;
+            color: #d32f2f;
+        }
+        .controls {
+            margin-top: 20px;
+            display: flex;
+            gap: 10px;
+            justify-content: center;
+        }
+        .btn {
+            padding: 12px 24px;
+            border: none;
+            border-radius: 8px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+        .btn-primary {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+        .btn-secondary {
+            background: #e0e0e0;
+            color: #555;
+        }
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.2);
+        }
+        .pattern-display {
+            margin-top: 15px;
+            padding: 15px;
+            background: #f8f9fa;
+            border-radius: 10px;
+            font-family: monospace;
+            font-size: 0.9rem;
+            color: #666;
+        }
+        .pattern-label {
+            font-weight: 600;
+            margin-bottom: 5px;
+            color: #333;
+        }
+        .info-box {
+            margin-top: 20px;
+            padding: 15px;
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(10px);
+            border-radius: 10px;
+            color: white;
+            font-size: 0.9rem;
+            line-height: 1.6;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1 class="title">🔐 手势解锁</h1>
+            <p class="subtitle">绘制图案来设置或验证密码</p>
+        </div>
+
+        <div class="lock-container">
+            <canvas id="canvas" width="400" height="400"></canvas>
+            <div class="status idle" id="status">请绘制解锁图案</div>
+            <div class="pattern-display">
+                <div class="pattern-label">当前图案：</div>
+                <div id="patternCode">-</div>
+            </div>
+            <div class="controls">
+                <button class="btn btn-primary" id="setPattern">设置密码</button>
+                <button class="btn btn-secondary" id="reset">重置</button>
+            </div>
+        </div>
+
+        <div class="info-box">
+            💡 提示：<br>
+            • 至少连接 4 个点<br>
+            • 首次绘制设置密码<br>
+            • 再次绘制验证密码
+        </div>
+    </div>
+
+    <script>
+        class PatternLock {
+            constructor(canvasId) {
+                this.canvas = document.getElementById(canvasId);
+                this.ctx = this.canvas.getContext('2d');
+                this.points = [];
+                this.selectedPoints = [];
+                this.isDrawing = false;
+                this.savedPattern = null;
+                this.mode = 'setup'; // setup or verify
+
+                this.pointRadius = 30;
+                this.lineWidth = 8;
+                this.gridSize = 3;
+
+                this.setupPoints();
+                this.setupEvents();
+                this.draw();
+            }
+
+            setupPoints() {
+                const spacing = this.canvas.width / (this.gridSize + 1);
+                this.points = [];
+
+                for (let row = 0; row < this.gridSize; row++) {
+                    for (let col = 0; col < this.gridSize; col++) {
+                        this.points.push({
+                            x: spacing * (col + 1),
+                            y: spacing * (row + 1),
+                            index: row * this.gridSize + col,
+                            selected: false
+                        });
+                    }
+                }
+            }
+
+            setupEvents() {
+                // 鼠标事件
+                this.canvas.addEventListener('mousedown', (e) => this.startDrawing(e));
+                this.canvas.addEventListener('mousemove', (e) => this.drawing(e));
+                this.canvas.addEventListener('mouseup', (e) => this.endDrawing(e));
+
+                // 触摸事件
+                this.canvas.addEventListener('touchstart', (e) => {
+                    e.preventDefault();
+                    this.startDrawing(e.touches[0]);
+                });
+                this.canvas.addEventListener('touchmove', (e) => {
+                    e.preventDefault();
+                    this.drawing(e.touches[0]);
+                });
+                this.canvas.addEventListener('touchend', (e) => {
+                    e.preventDefault();
+                    this.endDrawing(e);
+                });
+            }
+
+            getMousePos(e) {
+                const rect = this.canvas.getBoundingClientRect();
+                return {
+                    x: e.clientX - rect.left,
+                    y: e.clientY - rect.top
+                };
+            }
+
+            findPoint(x, y) {
+                return this.points.find(point => {
+                    const dx = point.x - x;
+                    const dy = point.y - y;
+                    return Math.sqrt(dx * dx + dy * dy) <= this.pointRadius;
+                });
+            }
+
+            startDrawing(e) {
+                this.isDrawing = true;
+                const pos = this.getMousePos(e);
+                const point = this.findPoint(pos.x, pos.y);
+
+                if (point && !point.selected) {
+                    point.selected = true;
+                    this.selectedPoints.push(point);
+                    this.updateStatus('drawing', '正在绘制图案...');
+                    this.draw();
+                }
+            }
+
+            drawing(e) {
+                if (!this.isDrawing) return;
+
+                const pos = this.getMousePos(e);
+                const point = this.findPoint(pos.x, pos.y);
+
+                if (point && !point.selected) {
+                    point.selected = true;
+                    this.selectedPoints.push(point);
+                    this.draw();
+                }
+
+                // 绘制当前鼠标位置
+                this.draw(pos);
+            }
+
+            endDrawing(e) {
+                if (!this.isDrawing) return;
+                this.isDrawing = false;
+
+                if (this.selectedPoints.length < 4) {
+                    this.updateStatus('error', '至少需要连接 4 个点！');
+                    this.reset();
+                    return;
+                }
+
+                const pattern = this.selectedPoints.map(p => p.index).join('-');
+                document.getElementById('patternCode').textContent = pattern;
+
+                if (!this.savedPattern) {
+                    this.savedPattern = pattern;
+                    this.mode = 'verify';
+                    this.updateStatus('success', '密码设置成功！请再次绘制验证');
+                    setTimeout(() => this.reset(), 1500);
+                } else {
+                    if (pattern === this.savedPattern) {
+                        this.updateStatus('success', '解锁成功！');
+                    } else {
+                        this.updateStatus('error', '密码错误！请重试');
+                    }
+                    setTimeout(() => this.reset(), 1500);
+                }
+
+                this.draw();
+            }
+
+            draw(currentPos = null) {
+                // 清空画布
+                this.ctx.clearRect(0, 0, this.canvas.width, this.canvas.height);
+
+                // 绘制所有点
+                this.points.forEach(point => {
+                    this.ctx.beginPath();
+                    this.ctx.arc(point.x, point.y, this.pointRadius, 0, Math.PI * 2);
+
+                    if (point.selected) {
+                        this.ctx.fillStyle = '#667eea';
+                        this.ctx.fill();
+
+                        // 内圈
+                        this.ctx.beginPath();
+                        this.ctx.arc(point.x, point.y, this.pointRadius * 0.4, 0, Math.PI * 2);
+                        this.ctx.fillStyle = 'white';
+                        this.ctx.fill();
+                    } else {
+                        this.ctx.strokeStyle = '#ccc';
+                        this.ctx.lineWidth = 3;
+                        this.ctx.stroke();
+
+                        // 内圈
+                        this.ctx.beginPath();
+                        this.ctx.arc(point.x, point.y, this.pointRadius * 0.2, 0, Math.PI * 2);
+                        this.ctx.fillStyle = '#ccc';
+                        this.ctx.fill();
+                    }
+                });
+
+                // 绘制连线
+                if (this.selectedPoints.length > 0) {
+                    this.ctx.beginPath();
+                    this.ctx.moveTo(this.selectedPoints[0].x, this.selectedPoints[0].y);
+
+                    for (let i = 1; i < this.selectedPoints.length; i++) {
+                        this.ctx.lineTo(this.selectedPoints[i].x, this.selectedPoints[i].y);
+                    }
+
+                    // 如果正在绘制，连接到当前鼠标位置
+                    if (currentPos && this.isDrawing) {
+                        this.ctx.lineTo(currentPos.x, currentPos.y);
+                    }
+
+                    this.ctx.strokeStyle = '#667eea';
+                    this.ctx.lineWidth = this.lineWidth;
+                    this.ctx.lineCap = 'round';
+                    this.ctx.lineJoin = 'round';
+                    this.ctx.stroke();
+                }
+            }
+
+            reset() {
+                this.points.forEach(point => point.selected = false);
+                this.selectedPoints = [];
+                this.isDrawing = false;
+                this.draw();
+
+                if (!this.savedPattern) {
+                    this.updateStatus('idle', '请绘制解锁图案');
+                    document.getElementById('patternCode').textContent = '-';
+                } else {
+                    this.updateStatus('idle', '请绘制图案进行验证');
+                    document.getElementById('patternCode').textContent = '-';
+                }
+            }
+
+            clearSavedPattern() {
+                this.savedPattern = null;
+                this.mode = 'setup';
+                this.reset();
+                this.updateStatus('idle', '请绘制解锁图案');
+            }
+
+            updateStatus(type, message) {
+                const statusEl = document.getElementById('status');
+                statusEl.className = `status ${type}`;
+                statusEl.textContent = message;
+            }
+        }
+
+        // 初始化
+        const lock = new PatternLock('canvas');
+
+        // 按钮事件
+        document.getElementById('setPattern').addEventListener('click', () => {
+            lock.clearSavedPattern();
+        });
+
+        document.getElementById('reset').addEventListener('click', () => {
+            lock.reset();
+        });
+    </script>
+</body>
+</html>

@@ -1,0 +1,693 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>楼层选择器 - Floor Selector</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+            background: linear-gradient(135deg, #2c3e50 0%, #34495e 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        .header {
+            text-align: center;
+            color: white;
+            margin-bottom: 30px;
+        }
+
+        .title {
+            font-size: clamp(1.8rem, 5vw, 2.5rem);
+            font-weight: 700;
+            margin-bottom: 10px;
+        }
+
+        .subtitle {
+            font-size: clamp(0.9rem, 2vw, 1.1rem);
+            opacity: 0.9;
+        }
+
+        .main-content {
+            display: grid;
+            grid-template-columns: 1fr 350px;
+            gap: 20px;
+        }
+
+        .building-view {
+            background: white;
+            border-radius: 15px;
+            padding: 30px;
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.3);
+        }
+
+        .building-info {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+            padding-bottom: 20px;
+            border-bottom: 2px solid #ecf0f1;
+        }
+
+        .building-name {
+            font-size: 1.5rem;
+            font-weight: 700;
+            color: #2c3e50;
+        }
+
+        .search-box {
+            position: relative;
+        }
+
+        .search-input {
+            padding: 10px 15px;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            font-size: 1rem;
+            outline: none;
+            width: 200px;
+            transition: all 0.3s ease;
+        }
+
+        .search-input:focus {
+            border-color: #3498db;
+            box-shadow: 0 0 0 3px rgba(52, 152, 219, 0.1);
+        }
+
+        .floors-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(100px, 1fr));
+            gap: 12px;
+            margin-bottom: 30px;
+        }
+
+        .section-label {
+            grid-column: 1 / -1;
+            padding: 10px 0;
+            font-weight: 700;
+            color: #7f8c8d;
+            font-size: 0.9rem;
+            border-bottom: 2px solid #ecf0f1;
+            margin-top: 10px;
+        }
+
+        .floor-item {
+            aspect-ratio: 1;
+            border: 2px solid #e0e0e0;
+            border-radius: 10px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            background: white;
+            position: relative;
+        }
+
+        .floor-item:hover:not(.disabled) {
+            transform: translateY(-3px);
+            box-shadow: 0 6px 20px rgba(0, 0, 0, 0.15);
+        }
+
+        .floor-item.available {
+            border-color: #27ae60;
+            background: linear-gradient(135deg, #f0fdf4 0%, #dcfce7 100%);
+        }
+
+        .floor-item.available:hover {
+            border-color: #27ae60;
+            background: linear-gradient(135deg, #dcfce7 0%, #bbf7d0 100%);
+        }
+
+        .floor-item.occupied {
+            border-color: #e74c3c;
+            background: linear-gradient(135deg, #fef2f2 0%, #fee2e2 100%);
+            cursor: not-allowed;
+        }
+
+        .floor-item.disabled {
+            border-color: #bdc3c7;
+            background: #ecf0f1;
+            cursor: not-allowed;
+            opacity: 0.5;
+        }
+
+        .floor-item.selected {
+            border-color: #3498db;
+            background: linear-gradient(135deg, #3498db 0%, #2980b9 100%);
+            color: white;
+            transform: scale(1.05);
+            box-shadow: 0 8px 25px rgba(52, 152, 219, 0.4);
+        }
+
+        .floor-number {
+            font-size: 1.5rem;
+            font-weight: 700;
+        }
+
+        .floor-label {
+            font-size: 0.7rem;
+            opacity: 0.8;
+            margin-top: 2px;
+        }
+
+        .floor-badge {
+            position: absolute;
+            top: -5px;
+            right: -5px;
+            background: #e74c3c;
+            color: white;
+            border-radius: 50%;
+            width: 20px;
+            height: 20px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 0.7rem;
+            font-weight: 700;
+        }
+
+        .floor-badge.vip {
+            background: #f39c12;
+        }
+
+        .sidebar {
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+
+        .info-card {
+            background: white;
+            border-radius: 15px;
+            padding: 25px;
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.3);
+        }
+
+        .info-title {
+            font-size: 1.2rem;
+            font-weight: 700;
+            color: #2c3e50;
+            margin-bottom: 15px;
+        }
+
+        .floor-details {
+            display: none;
+        }
+
+        .floor-details.show {
+            display: block;
+        }
+
+        .detail-item {
+            display: flex;
+            justify-content: space-between;
+            padding: 12px 0;
+            border-bottom: 1px solid #ecf0f1;
+        }
+
+        .detail-item:last-child {
+            border-bottom: none;
+        }
+
+        .detail-label {
+            color: #7f8c8d;
+            font-size: 0.9rem;
+        }
+
+        .detail-value {
+            font-weight: 600;
+            color: #2c3e50;
+        }
+
+        .legend {
+            display: grid;
+            gap: 10px;
+        }
+
+        .legend-item {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .legend-color {
+            width: 30px;
+            height: 30px;
+            border-radius: 6px;
+            border: 2px solid;
+        }
+
+        .legend-color.available {
+            background: linear-gradient(135deg, #f0fdf4 0%, #dcfce7 100%);
+            border-color: #27ae60;
+        }
+
+        .legend-color.occupied {
+            background: linear-gradient(135deg, #fef2f2 0%, #fee2e2 100%);
+            border-color: #e74c3c;
+        }
+
+        .legend-color.disabled {
+            background: #ecf0f1;
+            border-color: #bdc3c7;
+        }
+
+        .legend-color.selected {
+            background: linear-gradient(135deg, #3498db 0%, #2980b9 100%);
+            border-color: #3498db;
+        }
+
+        .legend-text {
+            font-size: 0.9rem;
+            color: #2c3e50;
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 15px;
+            margin-top: 20px;
+        }
+
+        .stat-box {
+            text-align: center;
+            padding: 15px;
+            background: #f8f9fa;
+            border-radius: 10px;
+        }
+
+        .stat-value {
+            font-size: 1.8rem;
+            font-weight: 700;
+            color: #3498db;
+        }
+
+        .stat-label {
+            font-size: 0.8rem;
+            color: #7f8c8d;
+            margin-top: 5px;
+        }
+
+        .quick-nav {
+            display: flex;
+            gap: 10px;
+            margin-top: 15px;
+        }
+
+        .nav-btn {
+            flex: 1;
+            padding: 10px;
+            background: #3498db;
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .nav-btn:hover {
+            background: #2980b9;
+            transform: translateY(-2px);
+        }
+
+        .placeholder {
+            text-align: center;
+            color: #7f8c8d;
+            padding: 20px;
+            font-style: italic;
+        }
+
+        @media (max-width: 968px) {
+            .main-content {
+                grid-template-columns: 1fr;
+            }
+
+            .floors-grid {
+                grid-template-columns: repeat(auto-fill, minmax(80px, 1fr));
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1 class="title">🏢 楼层选择器</h1>
+            <p class="subtitle">智能楼层导航与选择系统</p>
+        </div>
+
+        <div class="main-content">
+            <!-- Building View -->
+            <div class="building-view">
+                <div class="building-info">
+                    <div class="building-name">中央商务大厦</div>
+                    <div class="search-box">
+                        <input type="text" class="search-input" id="searchInput" placeholder="搜索楼层...">
+                    </div>
+                </div>
+
+                <div class="floors-grid" id="floorsGrid">
+                    <!-- Floors will be generated here -->
+                </div>
+            </div>
+
+            <!-- Sidebar -->
+            <div class="sidebar">
+                <!-- Floor Details -->
+                <div class="info-card">
+                    <div class="info-title">楼层信息</div>
+                    <div class="floor-details" id="floorDetails">
+                        <div class="placeholder">请选择一个楼层查看详情</div>
+                    </div>
+                    <div class="quick-nav">
+                        <button class="nav-btn" id="topBtn">顶层</button>
+                        <button class="nav-btn" id="groundBtn">首层</button>
+                        <button class="nav-btn" id="baseBtn">地下</button>
+                    </div>
+                </div>
+
+                <!-- Legend -->
+                <div class="info-card">
+                    <div class="info-title">状态说明</div>
+                    <div class="legend">
+                        <div class="legend-item">
+                            <div class="legend-color available"></div>
+                            <div class="legend-text">可选择</div>
+                        </div>
+                        <div class="legend-item">
+                            <div class="legend-color occupied"></div>
+                            <div class="legend-text">已占用</div>
+                        </div>
+                        <div class="legend-item">
+                            <div class="legend-color disabled"></div>
+                            <div class="legend-text">不可用</div>
+                        </div>
+                        <div class="legend-item">
+                            <div class="legend-color selected"></div>
+                            <div class="legend-text">已选中</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Statistics -->
+                <div class="info-card">
+                    <div class="info-title">统计数据</div>
+                    <div class="stats-grid">
+                        <div class="stat-box">
+                            <div class="stat-value" id="totalFloors">0</div>
+                            <div class="stat-label">总楼层</div>
+                        </div>
+                        <div class="stat-box">
+                            <div class="stat-value" id="availableFloors">0</div>
+                            <div class="stat-label">可用</div>
+                        </div>
+                        <div class="stat-box">
+                            <div class="stat-value" id="occupiedFloors">0</div>
+                            <div class="stat-label">已占用</div>
+                        </div>
+                        <div class="stat-box">
+                            <div class="stat-value" id="disabledFloors">0</div>
+                            <div class="stat-label">不可用</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        class FloorSelector {
+            constructor() {
+                this.selectedFloor = null;
+                this.floors = this.generateFloors();
+                this.floorsGrid = document.getElementById('floorsGrid');
+                this.floorDetails = document.getElementById('floorDetails');
+                this.searchInput = document.getElementById('searchInput');
+
+                this.render();
+                this.bindEvents();
+                this.updateStats();
+            }
+
+            generateFloors() {
+                const floors = [];
+
+                // Underground floors (B3 to B1)
+                for (let i = 3; i >= 1; i--) {
+                    floors.push({
+                        id: `B${i}`,
+                        number: -i,
+                        label: `B${i}`,
+                        name: `地下${i}层`,
+                        type: i === 1 ? 'available' : (i === 2 ? 'occupied' : 'available'),
+                        section: 'underground',
+                        usage: i === 1 ? '停车场' : (i === 2 ? '设备层' : '储藏室'),
+                        area: '1200㎡',
+                        capacity: i === 1 ? '50车位' : '-'
+                    });
+                }
+
+                // Ground floor
+                floors.push({
+                    id: '1F',
+                    number: 1,
+                    label: '1F',
+                    name: '首层大堂',
+                    type: 'available',
+                    section: 'ground',
+                    usage: '大堂接待',
+                    area: '800㎡',
+                    capacity: '-',
+                    vip: true
+                });
+
+                // Above ground floors (2F to 30F)
+                for (let i = 2; i <= 30; i++) {
+                    let type = 'available';
+                    let usage = '办公区域';
+
+                    // Some special floors
+                    if (i === 13) {
+                        type = 'disabled';
+                        usage = '设备层';
+                    } else if ([8, 15, 22].includes(i)) {
+                        type = 'occupied';
+                        usage = '已租赁';
+                    } else if ([10, 20, 30].includes(i)) {
+                        usage = '会议中心';
+                    }
+
+                    floors.push({
+                        id: `${i}F`,
+                        number: i,
+                        label: `${i}F`,
+                        name: `${i}层`,
+                        type: type,
+                        section: 'above',
+                        usage: usage,
+                        area: i === 30 ? '600㎡' : '1000㎡',
+                        capacity: usage === '会议中心' ? '200人' : '50人',
+                        vip: [10, 20, 30].includes(i)
+                    });
+                }
+
+                return floors;
+            }
+
+            render() {
+                this.floorsGrid.innerHTML = '';
+
+                // Group by section
+                const underground = this.floors.filter(f => f.section === 'underground');
+                const ground = this.floors.filter(f => f.section === 'ground');
+                const above = this.floors.filter(f => f.section === 'above');
+
+                // Render above ground (reverse order - highest first)
+                this.addSectionLabel('高层区域');
+                above.reverse().forEach(floor => this.renderFloor(floor));
+
+                // Render ground
+                this.addSectionLabel('首层');
+                ground.forEach(floor => this.renderFloor(floor));
+
+                // Render underground
+                this.addSectionLabel('地下层');
+                underground.reverse().forEach(floor => this.renderFloor(floor));
+            }
+
+            addSectionLabel(text) {
+                const label = document.createElement('div');
+                label.className = 'section-label';
+                label.textContent = text;
+                this.floorsGrid.appendChild(label);
+            }
+
+            renderFloor(floor) {
+                const item = document.createElement('div');
+                item.className = `floor-item ${floor.type}`;
+                item.dataset.floorId = floor.id;
+
+                item.innerHTML = `
+                    <div class="floor-number">${floor.label}</div>
+                    <div class="floor-label">${floor.usage}</div>
+                    ${floor.vip ? '<div class="floor-badge vip">VIP</div>' : ''}
+                `;
+
+                this.floorsGrid.appendChild(item);
+            }
+
+            bindEvents() {
+                // Floor selection
+                this.floorsGrid.addEventListener('click', (e) => {
+                    const item = e.target.closest('.floor-item');
+                    if (!item || item.classList.contains('disabled') || item.classList.contains('occupied')) {
+                        return;
+                    }
+
+                    const floorId = item.dataset.floorId;
+                    this.selectFloor(floorId);
+                });
+
+                // Search
+                this.searchInput.addEventListener('input', (e) => {
+                    this.search(e.target.value);
+                });
+
+                // Quick navigation
+                document.getElementById('topBtn').addEventListener('click', () => {
+                    this.scrollToFloor('30F');
+                });
+
+                document.getElementById('groundBtn').addEventListener('click', () => {
+                    this.scrollToFloor('1F');
+                });
+
+                document.getElementById('baseBtn').addEventListener('click', () => {
+                    this.scrollToFloor('B3');
+                });
+            }
+
+            selectFloor(floorId) {
+                // Remove previous selection
+                document.querySelectorAll('.floor-item.selected').forEach(item => {
+                    item.classList.remove('selected');
+                });
+
+                // Add new selection
+                const item = document.querySelector(`[data-floor-id="${floorId}"]`);
+                if (item) {
+                    item.classList.add('selected');
+                }
+
+                // Update details
+                const floor = this.floors.find(f => f.id === floorId);
+                this.selectedFloor = floor;
+                this.showFloorDetails(floor);
+            }
+
+            showFloorDetails(floor) {
+                this.floorDetails.classList.add('show');
+                this.floorDetails.innerHTML = `
+                    <div class="detail-item">
+                        <div class="detail-label">楼层编号</div>
+                        <div class="detail-value">${floor.label}</div>
+                    </div>
+                    <div class="detail-item">
+                        <div class="detail-label">楼层名称</div>
+                        <div class="detail-value">${floor.name}</div>
+                    </div>
+                    <div class="detail-item">
+                        <div class="detail-label">用途</div>
+                        <div class="detail-value">${floor.usage}</div>
+                    </div>
+                    <div class="detail-item">
+                        <div class="detail-label">面积</div>
+                        <div class="detail-value">${floor.area}</div>
+                    </div>
+                    <div class="detail-item">
+                        <div class="detail-label">容量</div>
+                        <div class="detail-value">${floor.capacity}</div>
+                    </div>
+                    <div class="detail-item">
+                        <div class="detail-label">状态</div>
+                        <div class="detail-value">${this.getStatusText(floor.type)}</div>
+                    </div>
+                `;
+            }
+
+            getStatusText(type) {
+                const statusMap = {
+                    'available': '✅ 可选择',
+                    'occupied': '🔴 已占用',
+                    'disabled': '⛔ 不可用'
+                };
+                return statusMap[type] || type;
+            }
+
+            search(query) {
+                const floors = document.querySelectorAll('.floor-item');
+                query = query.toLowerCase().trim();
+
+                if (!query) {
+                    floors.forEach(floor => floor.style.display = 'flex');
+                    return;
+                }
+
+                floors.forEach(floor => {
+                    const floorId = floor.dataset.floorId;
+                    const floorData = this.floors.find(f => f.id === floorId);
+
+                    if (!floorData) {
+                        floor.style.display = 'flex';
+                        return;
+                    }
+
+                    const searchText = `${floorData.label} ${floorData.name} ${floorData.usage}`.toLowerCase();
+                    floor.style.display = searchText.includes(query) ? 'flex' : 'none';
+                });
+            }
+
+            scrollToFloor(floorId) {
+                const item = document.querySelector(`[data-floor-id="${floorId}"]`);
+                if (item) {
+                    item.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                    setTimeout(() => {
+                        if (item.classList.contains('available')) {
+                            this.selectFloor(floorId);
+                        }
+                    }, 500);
+                }
+            }
+
+            updateStats() {
+                const total = this.floors.length;
+                const available = this.floors.filter(f => f.type === 'available').length;
+                const occupied = this.floors.filter(f => f.type === 'occupied').length;
+                const disabled = this.floors.filter(f => f.type === 'disabled').length;
+
+                document.getElementById('totalFloors').textContent = total;
+                document.getElementById('availableFloors').textContent = available;
+                document.getElementById('occupiedFloors').textContent = occupied;
+                document.getElementById('disabledFloors').textContent = disabled;
+            }
+        }
+
+        const floorSelector = new FloorSelector();
+    </script>
+</body>
+</html>

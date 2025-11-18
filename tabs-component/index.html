@@ -1,0 +1,632 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>标签页组件 - Tabs Component</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        .header {
+            text-align: center;
+            color: white;
+            margin-bottom: 30px;
+        }
+
+        .title {
+            font-size: clamp(1.8rem, 5vw, 2.5rem);
+            font-weight: 700;
+            margin-bottom: 10px;
+        }
+
+        .subtitle {
+            font-size: clamp(0.9rem, 2vw, 1.1rem);
+            opacity: 0.9;
+        }
+
+        .demo-section {
+            background: white;
+            border-radius: 15px;
+            padding: 30px;
+            margin-bottom: 20px;
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.3);
+        }
+
+        .section-title {
+            font-size: 1.3rem;
+            font-weight: 700;
+            color: #2c3e50;
+            margin-bottom: 20px;
+        }
+
+        /* Default Tabs */
+        .tabs-container {
+            width: 100%;
+        }
+
+        .tabs-header {
+            display: flex;
+            border-bottom: 2px solid #e0e0e0;
+            gap: 5px;
+            align-items: flex-end;
+        }
+
+        .tab {
+            padding: 12px 24px;
+            background: transparent;
+            border: none;
+            border-bottom: 3px solid transparent;
+            color: #7f8c8d;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-size: 0.95rem;
+            position: relative;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .tab:hover {
+            color: #3498db;
+            background: #f8f9fa;
+        }
+
+        .tab.active {
+            color: #3498db;
+            border-bottom-color: #3498db;
+        }
+
+        .tab-icon {
+            font-size: 1.1rem;
+        }
+
+        .tab-badge {
+            padding: 2px 6px;
+            background: #e74c3c;
+            color: white;
+            border-radius: 10px;
+            font-size: 0.7rem;
+            font-weight: 700;
+        }
+
+        .tab-close {
+            margin-left: 8px;
+            color: #95a5a6;
+            font-size: 1rem;
+            line-height: 1;
+            padding: 2px;
+        }
+
+        .tab-close:hover {
+            color: #e74c3c;
+        }
+
+        .add-tab-btn {
+            padding: 8px 12px;
+            background: #f8f9fa;
+            border: 2px dashed #bdc3c7;
+            border-radius: 6px;
+            color: #7f8c8d;
+            cursor: pointer;
+            font-size: 1.2rem;
+            transition: all 0.3s ease;
+            margin-left: auto;
+        }
+
+        .add-tab-btn:hover {
+            background: #e9ecef;
+            border-color: #3498db;
+            color: #3498db;
+        }
+
+        .tabs-content {
+            padding: 30px 20px;
+        }
+
+        .tab-pane {
+            display: none;
+            animation: fadeIn 0.3s ease;
+        }
+
+        .tab-pane.active {
+            display: block;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* Card Style Tabs */
+        .tabs-card .tabs-header {
+            border-bottom: none;
+            gap: 10px;
+        }
+
+        .tabs-card .tab {
+            background: #f8f9fa;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px 8px 0 0;
+            border-bottom: none;
+        }
+
+        .tabs-card .tab.active {
+            background: white;
+            border-color: #3498db;
+            border-bottom: 2px solid white;
+            margin-bottom: -2px;
+        }
+
+        .tabs-card .tabs-content {
+            border: 2px solid #e0e0e0;
+            border-radius: 0 8px 8px 8px;
+        }
+
+        /* Vertical Tabs */
+        .tabs-vertical {
+            display: flex;
+            gap: 20px;
+        }
+
+        .tabs-vertical .tabs-header {
+            flex-direction: column;
+            border-bottom: none;
+            border-right: 2px solid #e0e0e0;
+            min-width: 200px;
+            align-items: stretch;
+        }
+
+        .tabs-vertical .tab {
+            border-bottom: none;
+            border-right: 3px solid transparent;
+            text-align: left;
+            justify-content: flex-start;
+        }
+
+        .tabs-vertical .tab.active {
+            border-bottom: none;
+            border-right-color: #3498db;
+        }
+
+        .tabs-vertical .tabs-content {
+            flex: 1;
+        }
+
+        /* Pill Style Tabs */
+        .tabs-pill .tabs-header {
+            border-bottom: none;
+            gap: 10px;
+            background: #f8f9fa;
+            padding: 8px;
+            border-radius: 10px;
+        }
+
+        .tabs-pill .tab {
+            border: none;
+            border-radius: 8px;
+        }
+
+        .tabs-pill .tab.active {
+            background: #3498db;
+            color: white;
+            border: none;
+        }
+
+        /* Content Styling */
+        .content-box {
+            background: #f8f9fa;
+            padding: 20px;
+            border-radius: 8px;
+            margin-bottom: 15px;
+        }
+
+        .content-title {
+            font-size: 1.1rem;
+            font-weight: 700;
+            color: #2c3e50;
+            margin-bottom: 10px;
+        }
+
+        .content-text {
+            color: #7f8c8d;
+            line-height: 1.6;
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 15px;
+            margin-top: 20px;
+        }
+
+        .stat-card {
+            background: white;
+            padding: 20px;
+            border-radius: 10px;
+            text-align: center;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+        }
+
+        .stat-value {
+            font-size: 2rem;
+            font-weight: 700;
+            color: #3498db;
+        }
+
+        .stat-label {
+            font-size: 0.85rem;
+            color: #7f8c8d;
+            margin-top: 5px;
+        }
+
+        @media (max-width: 768px) {
+            .tabs-vertical {
+                flex-direction: column;
+            }
+
+            .tabs-vertical .tabs-header {
+                flex-direction: row;
+                border-right: none;
+                border-bottom: 2px solid #e0e0e0;
+                min-width: auto;
+                overflow-x: auto;
+            }
+
+            .tabs-vertical .tab {
+                border-right: none;
+                border-bottom: 3px solid transparent;
+            }
+
+            .tabs-vertical .tab.active {
+                border-right: none;
+                border-bottom-color: #3498db;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1 class="title">📑 标签页组件</h1>
+            <p class="subtitle">多种风格的标签页切换组件</p>
+        </div>
+
+        <!-- Default Style -->
+        <div class="demo-section">
+            <div class="section-title">默认样式</div>
+            <div class="tabs-container" id="tabs1">
+                <div class="tabs-header">
+                    <button class="tab active" data-tab="tab1-1">
+                        <span class="tab-icon">🏠</span>
+                        <span>首页</span>
+                    </button>
+                    <button class="tab" data-tab="tab1-2">
+                        <span class="tab-icon">📊</span>
+                        <span>数据</span>
+                        <span class="tab-badge">5</span>
+                    </button>
+                    <button class="tab" data-tab="tab1-3">
+                        <span class="tab-icon">⚙️</span>
+                        <span>设置</span>
+                    </button>
+                    <button class="tab" data-tab="tab1-4">
+                        <span class="tab-icon">👤</span>
+                        <span>个人中心</span>
+                        <span class="tab-close">✕</span>
+                    </button>
+                    <button class="add-tab-btn" onclick="addTab('tabs1')">+</button>
+                </div>
+                <div class="tabs-content">
+                    <div class="tab-pane active" id="tab1-1">
+                        <div class="content-box">
+                            <div class="content-title">欢迎回来！</div>
+                            <div class="content-text">
+                                这是首页标签页的内容。您可以在这里看到系统概览和最新动态。
+                            </div>
+                        </div>
+                        <div class="stats-grid">
+                            <div class="stat-card">
+                                <div class="stat-value">1,234</div>
+                                <div class="stat-label">总访问量</div>
+                            </div>
+                            <div class="stat-card">
+                                <div class="stat-value">56</div>
+                                <div class="stat-label">今日新增</div>
+                            </div>
+                            <div class="stat-card">
+                                <div class="stat-value">89%</div>
+                                <div class="stat-label">完成率</div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="tab-pane" id="tab1-2">
+                        <div class="content-box">
+                            <div class="content-title">数据分析</div>
+                            <div class="content-text">
+                                这里显示详细的数据分析和统计信息。包括各类图表和报表。
+                            </div>
+                        </div>
+                    </div>
+                    <div class="tab-pane" id="tab1-3">
+                        <div class="content-box">
+                            <div class="content-title">系统设置</div>
+                            <div class="content-text">
+                                在这里可以配置系统的各项参数，包括主题、语言、通知等选项。
+                            </div>
+                        </div>
+                    </div>
+                    <div class="tab-pane" id="tab1-4">
+                        <div class="content-box">
+                            <div class="content-title">个人信息</div>
+                            <div class="content-text">
+                                查看和编辑您的个人资料，管理账户安全设置。
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Card Style -->
+        <div class="demo-section">
+            <div class="section-title">卡片样式</div>
+            <div class="tabs-container tabs-card" id="tabs2">
+                <div class="tabs-header">
+                    <button class="tab active" data-tab="tab2-1">
+                        <span>产品介绍</span>
+                    </button>
+                    <button class="tab" data-tab="tab2-2">
+                        <span>技术规格</span>
+                    </button>
+                    <button class="tab" data-tab="tab2-3">
+                        <span>用户评价</span>
+                    </button>
+                </div>
+                <div class="tabs-content">
+                    <div class="tab-pane active" id="tab2-1">
+                        <div class="content-title">产品特色</div>
+                        <div class="content-text">
+                            我们的产品采用最新技术，为用户提供卓越的体验。具有高性能、易用性和可扩展性等特点。
+                        </div>
+                    </div>
+                    <div class="tab-pane" id="tab2-2">
+                        <div class="content-title">技术参数</div>
+                        <div class="content-text">
+                            处理器：Intel Core i7 | 内存：16GB DDR4 | 存储：512GB SSD | 显示：15.6英寸 4K
+                        </div>
+                    </div>
+                    <div class="tab-pane" id="tab2-3">
+                        <div class="content-title">客户反馈</div>
+                        <div class="content-text">
+                            "非常棒的产品！性能强大，使用流畅，完全满足我的工作需求。" - 用户A
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Vertical Style -->
+        <div class="demo-section">
+            <div class="section-title">垂直样式</div>
+            <div class="tabs-container tabs-vertical" id="tabs3">
+                <div class="tabs-header">
+                    <button class="tab active" data-tab="tab3-1">
+                        <span class="tab-icon">📝</span>
+                        <span>基本信息</span>
+                    </button>
+                    <button class="tab" data-tab="tab3-2">
+                        <span class="tab-icon">🔒</span>
+                        <span>安全设置</span>
+                    </button>
+                    <button class="tab" data-tab="tab3-3">
+                        <span class="tab-icon">🔔</span>
+                        <span>通知管理</span>
+                    </button>
+                    <button class="tab" data-tab="tab3-4">
+                        <span class="tab-icon">💳</span>
+                        <span>账单信息</span>
+                    </button>
+                </div>
+                <div class="tabs-content">
+                    <div class="tab-pane active" id="tab3-1">
+                        <div class="content-title">基本信息设置</div>
+                        <div class="content-text">
+                            在这里可以修改您的用户名、邮箱、电话等基本资料信息。
+                        </div>
+                    </div>
+                    <div class="tab-pane" id="tab3-2">
+                        <div class="content-title">安全与隐私</div>
+                        <div class="content-text">
+                            设置密码、启用两步验证、管理登录设备等安全相关选项。
+                        </div>
+                    </div>
+                    <div class="tab-pane" id="tab3-3">
+                        <div class="content-title">通知偏好</div>
+                        <div class="content-text">
+                            选择您希望接收的通知类型，包括邮件通知、短信通知和推送通知。
+                        </div>
+                    </div>
+                    <div class="tab-pane" id="tab3-4">
+                        <div class="content-title">付款与账单</div>
+                        <div class="content-text">
+                            查看历史账单、管理付款方式、设置自动续费等财务相关功能。
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Pill Style -->
+        <div class="demo-section">
+            <div class="section-title">胶囊样式</div>
+            <div class="tabs-container tabs-pill" id="tabs4">
+                <div class="tabs-header">
+                    <button class="tab active" data-tab="tab4-1">
+                        <span>全部</span>
+                    </button>
+                    <button class="tab" data-tab="tab4-2">
+                        <span>进行中</span>
+                        <span class="tab-badge">3</span>
+                    </button>
+                    <button class="tab" data-tab="tab4-3">
+                        <span>已完成</span>
+                    </button>
+                    <button class="tab" data-tab="tab4-4">
+                        <span>已归档</span>
+                    </button>
+                </div>
+                <div class="tabs-content">
+                    <div class="tab-pane active" id="tab4-1">
+                        <div class="content-text">显示所有任务项目，包括各种状态的任务。</div>
+                    </div>
+                    <div class="tab-pane" id="tab4-2">
+                        <div class="content-text">当前正在执行的3个任务，需要及时跟进处理。</div>
+                    </div>
+                    <div class="tab-pane" id="tab4-3">
+                        <div class="content-text">已经完成的任务列表，可以查看历史记录。</div>
+                    </div>
+                    <div class="tab-pane" id="tab4-4">
+                        <div class="content-text">归档的任务不再显示在主列表中，但可以随时查看。</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        class Tabs {
+            constructor(containerId) {
+                this.container = document.getElementById(containerId);
+                this.tabs = this.container.querySelectorAll('.tab');
+                this.panes = this.container.querySelectorAll('.tab-pane');
+                this.init();
+            }
+
+            init() {
+                this.tabs.forEach(tab => {
+                    tab.addEventListener('click', (e) => {
+                        // Check if close button was clicked
+                        if (e.target.classList.contains('tab-close')) {
+                            this.closeTab(tab);
+                            e.stopPropagation();
+                            return;
+                        }
+                        this.switchTab(tab);
+                    });
+                });
+            }
+
+            switchTab(selectedTab) {
+                const targetId = selectedTab.dataset.tab;
+
+                // Update tabs
+                this.tabs.forEach(tab => tab.classList.remove('active'));
+                selectedTab.classList.add('active');
+
+                // Update panes
+                this.panes.forEach(pane => {
+                    pane.classList.remove('active');
+                    if (pane.id === targetId) {
+                        pane.classList.add('active');
+                    }
+                });
+            }
+
+            closeTab(tab) {
+                const targetId = tab.dataset.tab;
+                const pane = document.getElementById(targetId);
+                const wasActive = tab.classList.contains('active');
+
+                // Remove tab and pane
+                tab.remove();
+                if (pane) pane.remove();
+
+                // If closed tab was active, activate first remaining tab
+                if (wasActive) {
+                    this.tabs = this.container.querySelectorAll('.tab');
+                    this.panes = this.container.querySelectorAll('.tab-pane');
+                    if (this.tabs.length > 0) {
+                        this.switchTab(this.tabs[0]);
+                    }
+                } else {
+                    // Update tabs and panes references
+                    this.tabs = this.container.querySelectorAll('.tab');
+                    this.panes = this.container.querySelectorAll('.tab-pane');
+                }
+            }
+        }
+
+        // Initialize all tabs
+        const tabs1 = new Tabs('tabs1');
+        const tabs2 = new Tabs('tabs2');
+        const tabs3 = new Tabs('tabs3');
+        const tabs4 = new Tabs('tabs4');
+
+        // Add tab function
+        let tabCounter = 5;
+        function addTab(containerId) {
+            const container = document.getElementById(containerId);
+            const header = container.querySelector('.tabs-header');
+            const content = container.querySelector('.tabs-content');
+            const addBtn = header.querySelector('.add-tab-btn');
+
+            const tabId = `tab-new-${tabCounter}`;
+
+            // Create new tab button
+            const newTab = document.createElement('button');
+            newTab.className = 'tab';
+            newTab.dataset.tab = tabId;
+            newTab.innerHTML = `
+                <span class="tab-icon">📄</span>
+                <span>新标签 ${tabCounter}</span>
+                <span class="tab-close">✕</span>
+            `;
+
+            // Create new tab pane
+            const newPane = document.createElement('div');
+            newPane.className = 'tab-pane';
+            newPane.id = tabId;
+            newPane.innerHTML = `
+                <div class="content-box">
+                    <div class="content-title">新建标签页 ${tabCounter}</div>
+                    <div class="content-text">这是动态添加的标签页内容。</div>
+                </div>
+            `;
+
+            // Insert before add button
+            header.insertBefore(newTab, addBtn);
+            content.appendChild(newPane);
+
+            // Re-initialize tabs
+            const tabsInstance = containerId === 'tabs1' ? tabs1 :
+                                 containerId === 'tabs2' ? tabs2 :
+                                 containerId === 'tabs3' ? tabs3 : tabs4;
+            tabsInstance.tabs = container.querySelectorAll('.tab');
+            tabsInstance.panes = container.querySelectorAll('.tab-pane');
+            tabsInstance.init();
+
+            // Switch to new tab
+            tabsInstance.switchTab(newTab);
+
+            tabCounter++;
+        }
+    </script>
+</body>
+</html>

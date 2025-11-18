@@ -1,0 +1,430 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>进度环组件 - Progress Ring</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+            background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        .title {
+            text-align: center;
+            color: #2c3e50;
+            margin-bottom: 10px;
+            font-size: clamp(1.8rem, 5vw, 2.5rem);
+            font-weight: 700;
+        }
+
+        .subtitle {
+            text-align: center;
+            color: #7f8c8d;
+            margin-bottom: 40px;
+            font-size: clamp(0.9rem, 2vw, 1.1rem);
+        }
+
+        .demo-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 30px;
+            margin-bottom: 40px;
+        }
+
+        .demo-card {
+            background: white;
+            border-radius: 15px;
+            padding: 30px;
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.1);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        .card-title {
+            font-size: 1.2rem;
+            font-weight: 700;
+            color: #2c3e50;
+            margin-bottom: 20px;
+        }
+
+        .progress-ring {
+            position: relative;
+            display: inline-block;
+        }
+
+        .progress-ring svg {
+            transform: rotate(-90deg);
+        }
+
+        .progress-ring-bg {
+            fill: none;
+            stroke: #ecf0f1;
+            stroke-width: 12;
+        }
+
+        .progress-ring-circle {
+            fill: none;
+            stroke-width: 12;
+            stroke-linecap: round;
+            transition: stroke-dashoffset 1s ease;
+        }
+
+        .progress-text {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            text-align: center;
+        }
+
+        .progress-value {
+            font-size: 3rem;
+            font-weight: 700;
+            line-height: 1;
+        }
+
+        .progress-label {
+            font-size: 0.9rem;
+            color: #7f8c8d;
+            margin-top: 5px;
+        }
+
+        .controls {
+            background: white;
+            border-radius: 15px;
+            padding: 30px;
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.1);
+            margin-bottom: 30px;
+        }
+
+        .control-title {
+            font-size: 1.3rem;
+            font-weight: 700;
+            color: #2c3e50;
+            margin-bottom: 20px;
+        }
+
+        .control-group {
+            margin-bottom: 25px;
+        }
+
+        .control-label {
+            display: block;
+            font-weight: 600;
+            color: #2c3e50;
+            margin-bottom: 10px;
+        }
+
+        .slider-container {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+
+        .slider {
+            flex: 1;
+            -webkit-appearance: none;
+            appearance: none;
+            height: 8px;
+            border-radius: 4px;
+            background: #ecf0f1;
+            outline: none;
+        }
+
+        .slider::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 24px;
+            height: 24px;
+            border-radius: 50%;
+            background: #3498db;
+            cursor: pointer;
+        }
+
+        .slider::-moz-range-thumb {
+            width: 24px;
+            height: 24px;
+            border-radius: 50%;
+            background: #3498db;
+            cursor: pointer;
+            border: none;
+        }
+
+        .slider-value {
+            font-weight: 700;
+            color: #2c3e50;
+            min-width: 60px;
+            text-align: right;
+            font-size: 1.2rem;
+        }
+
+        .button-group {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+
+        .btn {
+            padding: 10px 20px;
+            border: none;
+            border-radius: 8px;
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .btn-primary {
+            background: #3498db;
+            color: white;
+        }
+
+        .btn-primary:hover {
+            background: #2980b9;
+            transform: translateY(-2px);
+        }
+
+        .btn-success {
+            background: #2ecc71;
+            color: white;
+        }
+
+        .btn-success:hover {
+            background: #27ae60;
+        }
+
+        .btn-warning {
+            background: #f39c12;
+            color: white;
+        }
+
+        .btn-warning:hover {
+            background: #e67e22;
+        }
+
+        .btn-danger {
+            background: #e74c3c;
+            color: white;
+        }
+
+        .btn-danger:hover {
+            background: #c0392b;
+        }
+
+        @media (max-width: 768px) {
+            .demo-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1 class="title">进度环组件</h1>
+        <p class="subtitle">适用于任务完成度、健康指标、学习进度展示</p>
+
+        <!-- Controls -->
+        <div class="controls">
+            <div class="control-title">控制面板</div>
+            <div class="control-group">
+                <label class="control-label">任务完成度</label>
+                <div class="slider-container">
+                    <input type="range" class="slider" id="taskSlider" min="0" max="100" value="65">
+                    <span class="slider-value" id="taskValue">65%</span>
+                </div>
+            </div>
+            <div class="control-group">
+                <label class="control-label">健康指标</label>
+                <div class="slider-container">
+                    <input type="range" class="slider" id="healthSlider" min="0" max="100" value="85">
+                    <span class="slider-value" id="healthValue">85%</span>
+                </div>
+            </div>
+            <div class="control-group">
+                <label class="control-label">学习进度</label>
+                <div class="slider-container">
+                    <input type="range" class="slider" id="studySlider" min="0" max="100" value="42">
+                    <span class="slider-value" id="studyValue">42%</span>
+                </div>
+            </div>
+            <div class="control-group">
+                <label class="control-label">快捷操作</label>
+                <div class="button-group">
+                    <button class="btn btn-success" onclick="setAllProgress(100)">全部完成</button>
+                    <button class="btn btn-primary" onclick="setAllProgress(50)">设为50%</button>
+                    <button class="btn btn-warning" onclick="randomProgress()">随机进度</button>
+                    <button class="btn btn-danger" onclick="setAllProgress(0)">重置</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Demo Grid -->
+        <div class="demo-grid">
+            <!-- Task Progress -->
+            <div class="demo-card">
+                <div class="card-title">📋 任务完成度</div>
+                <div class="progress-ring" id="taskRing">
+                    <svg width="200" height="200">
+                        <circle class="progress-ring-bg" cx="100" cy="100" r="85"></circle>
+                        <circle class="progress-ring-circle" cx="100" cy="100" r="85"
+                                style="stroke: url(#gradient1)"></circle>
+                        <defs>
+                            <linearGradient id="gradient1" x1="0%" y1="0%" x2="100%" y2="100%">
+                                <stop offset="0%" style="stop-color:#3498db;stop-opacity:1" />
+                                <stop offset="100%" style="stop-color:#2980b9;stop-opacity:1" />
+                            </linearGradient>
+                        </defs>
+                    </svg>
+                    <div class="progress-text">
+                        <div class="progress-value" style="color: #3498db;">65%</div>
+                        <div class="progress-label">已完成</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Health -->
+            <div class="demo-card">
+                <div class="card-title">💪 健康指标</div>
+                <div class="progress-ring" id="healthRing">
+                    <svg width="200" height="200">
+                        <circle class="progress-ring-bg" cx="100" cy="100" r="85"></circle>
+                        <circle class="progress-ring-circle" cx="100" cy="100" r="85"
+                                style="stroke: url(#gradient2)"></circle>
+                        <defs>
+                            <linearGradient id="gradient2" x1="0%" y1="0%" x2="100%" y2="100%">
+                                <stop offset="0%" style="stop-color:#2ecc71;stop-opacity:1" />
+                                <stop offset="100%" style="stop-color:#27ae60;stop-opacity:1" />
+                            </linearGradient>
+                        </defs>
+                    </svg>
+                    <div class="progress-text">
+                        <div class="progress-value" style="color: #2ecc71;">85%</div>
+                        <div class="progress-label">健康度</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Study -->
+            <div class="demo-card">
+                <div class="card-title">📚 学习进度</div>
+                <div class="progress-ring" id="studyRing">
+                    <svg width="200" height="200">
+                        <circle class="progress-ring-bg" cx="100" cy="100" r="85"></circle>
+                        <circle class="progress-ring-circle" cx="100" cy="100" r="85"
+                                style="stroke: url(#gradient3)"></circle>
+                        <defs>
+                            <linearGradient id="gradient3" x1="0%" y1="0%" x2="100%" y2="100%">
+                                <stop offset="0%" style="stop-color:#f39c12;stop-opacity:1" />
+                                <stop offset="100%" style="stop-color:#e67e22;stop-opacity:1" />
+                            </linearGradient>
+                        </defs>
+                    </svg>
+                    <div class="progress-text">
+                        <div class="progress-value" style="color: #f39c12;">42%</div>
+                        <div class="progress-label">进行中</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        class ProgressRing {
+            constructor(element, color) {
+                this.element = element;
+                this.circle = element.querySelector('.progress-ring-circle');
+                this.valueElement = element.querySelector('.progress-value');
+                this.radius = 85;
+                this.circumference = 2 * Math.PI * this.radius;
+                this.color = color;
+
+                this.circle.style.strokeDasharray = this.circumference;
+                this.circle.style.strokeDashoffset = this.circumference;
+            }
+
+            setProgress(percent) {
+                const offset = this.circumference - (percent / 100) * this.circumference;
+                this.circle.style.strokeDashoffset = offset;
+                this.valueElement.textContent = Math.round(percent) + '%';
+            }
+        }
+
+        // Initialize rings
+        const taskRing = new ProgressRing(document.getElementById('taskRing'), '#3498db');
+        const healthRing = new ProgressRing(document.getElementById('healthRing'), '#2ecc71');
+        const studyRing = new ProgressRing(document.getElementById('studyRing'), '#f39c12');
+
+        // Set initial values
+        taskRing.setProgress(65);
+        healthRing.setProgress(85);
+        studyRing.setProgress(42);
+
+        // Slider controls
+        document.getElementById('taskSlider').addEventListener('input', (e) => {
+            const value = e.target.value;
+            taskRing.setProgress(value);
+            document.getElementById('taskValue').textContent = value + '%';
+        });
+
+        document.getElementById('healthSlider').addEventListener('input', (e) => {
+            const value = e.target.value;
+            healthRing.setProgress(value);
+            document.getElementById('healthValue').textContent = value + '%';
+        });
+
+        document.getElementById('studySlider').addEventListener('input', (e) => {
+            const value = e.target.value;
+            studyRing.setProgress(value);
+            document.getElementById('studyValue').textContent = value + '%';
+        });
+
+        // Quick actions
+        function setAllProgress(value) {
+            document.getElementById('taskSlider').value = value;
+            document.getElementById('healthSlider').value = value;
+            document.getElementById('studySlider').value = value;
+
+            taskRing.setProgress(value);
+            healthRing.setProgress(value);
+            studyRing.setProgress(value);
+
+            document.getElementById('taskValue').textContent = value + '%';
+            document.getElementById('healthValue').textContent = value + '%';
+            document.getElementById('studyValue').textContent = value + '%';
+        }
+
+        function randomProgress() {
+            const task = Math.floor(Math.random() * 101);
+            const health = Math.floor(Math.random() * 101);
+            const study = Math.floor(Math.random() * 101);
+
+            document.getElementById('taskSlider').value = task;
+            document.getElementById('healthSlider').value = health;
+            document.getElementById('studySlider').value = study;
+
+            taskRing.setProgress(task);
+            healthRing.setProgress(health);
+            studyRing.setProgress(study);
+
+            document.getElementById('taskValue').textContent = task + '%';
+            document.getElementById('healthValue').textContent = health + '%';
+            document.getElementById('studyValue').textContent = study + '%';
+        }
+    </script>
+</body>
+</html>

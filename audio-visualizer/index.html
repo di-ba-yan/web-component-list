@@ -1,0 +1,293 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>音频可视化 - Audio Visualizer</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            margin: 0;
+            overflow: hidden;
+            background: #000;
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+        }
+        canvas {
+            display: block;
+            background: linear-gradient(180deg, #0a0a0a 0%, #1a0a2e 100%);
+        }
+        .controls {
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            text-align: center;
+            z-index: 10;
+        }
+        .title {
+            font-size: 3rem;
+            font-weight: 700;
+            color: white;
+            margin-bottom: 20px;
+            text-shadow: 0 0 20px rgba(102, 126, 234, 0.8);
+        }
+        .btn-group {
+            display: flex;
+            gap: 15px;
+            justify-content: center;
+            flex-wrap: wrap;
+        }
+        .btn {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            padding: 15px 30px;
+            font-size: 1.1rem;
+            font-weight: 600;
+            border-radius: 50px;
+            cursor: pointer;
+            box-shadow: 0 4px 15px rgba(102, 126, 234, 0.4);
+            transition: all 0.3s;
+        }
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(102, 126, 234, 0.6);
+        }
+        .btn:active {
+            transform: translateY(0);
+        }
+        .btn.active {
+            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+        }
+        .info {
+            margin-top: 20px;
+            color: rgba(255, 255, 255, 0.7);
+            font-size: 1rem;
+        }
+    </style>
+</head>
+<body>
+    <canvas id="canvas"></canvas>
+    <div class="controls">
+        <h1 class="title">🎵 音频可视化</h1>
+        <div class="btn-group">
+            <button class="btn active" onclick="visualizer.setMode('bars')">频谱柱状图</button>
+            <button class="btn" onclick="visualizer.setMode('wave')">波形图</button>
+            <button class="btn" onclick="visualizer.setMode('circle')">环形频谱</button>
+            <button class="btn" onclick="visualizer.setMode('particles')">粒子效果</button>
+        </div>
+        <div class="info">模拟音频频谱 - 实际使用需要Web Audio API</div>
+    </div>
+
+    <script>
+        class AudioVisualizer {
+            constructor() {
+                this.canvas = document.getElementById('canvas');
+                this.ctx = this.canvas.getContext('2d');
+                this.canvas.width = window.innerWidth;
+                this.canvas.height = window.innerHeight;
+
+                this.barCount = 128;
+                this.dataArray = new Array(this.barCount).fill(0);
+                this.mode = 'bars';
+                this.particles = [];
+
+                this.init();
+            }
+
+            init() {
+                this.simulateAudio();
+                this.animate();
+
+                window.addEventListener('resize', () => {
+                    this.canvas.width = window.innerWidth;
+                    this.canvas.height = window.innerHeight;
+                });
+            }
+
+            simulateAudio() {
+                setInterval(() => {
+                    for (let i = 0; i < this.barCount; i++) {
+                        const bass = i < 20 ? Math.random() * 200 + 50 : 0;
+                        const mid = i >= 20 && i < 80 ? Math.random() * 150 + 30 : 0;
+                        const treble = i >= 80 ? Math.random() * 100 + 20 : 0;
+
+                        const target = bass + mid + treble;
+                        this.dataArray[i] += (target - this.dataArray[i]) * 0.3;
+                    }
+                }, 50);
+            }
+
+            setMode(mode) {
+                this.mode = mode;
+                document.querySelectorAll('.btn').forEach(btn => btn.classList.remove('active'));
+                event.target.classList.add('active');
+
+                if (mode === 'particles') {
+                    this.initParticles();
+                }
+            }
+
+            initParticles() {
+                this.particles = [];
+                for (let i = 0; i < 100; i++) {
+                    this.particles.push({
+                        x: Math.random() * this.canvas.width,
+                        y: Math.random() * this.canvas.height,
+                        vx: (Math.random() - 0.5) * 2,
+                        vy: (Math.random() - 0.5) * 2,
+                        radius: Math.random() * 3 + 1
+                    });
+                }
+            }
+
+            drawBars() {
+                const barWidth = this.canvas.width / this.barCount;
+                const centerY = this.canvas.height / 2;
+
+                for (let i = 0; i < this.barCount; i++) {
+                    const barHeight = this.dataArray[i];
+                    const x = i * barWidth;
+
+                    const hue = (i / this.barCount) * 360;
+                    const gradient = this.ctx.createLinearGradient(0, centerY - barHeight, 0, centerY + barHeight);
+                    gradient.addColorStop(0, `hsl(${hue}, 100%, 50%)`);
+                    gradient.addColorStop(1, `hsl(${hue}, 100%, 30%)`);
+
+                    this.ctx.fillStyle = gradient;
+                    this.ctx.fillRect(x, centerY - barHeight / 2, barWidth - 2, barHeight);
+                }
+            }
+
+            drawWave() {
+                this.ctx.beginPath();
+                this.ctx.moveTo(0, this.canvas.height / 2);
+
+                const sliceWidth = this.canvas.width / this.barCount;
+
+                for (let i = 0; i < this.barCount; i++) {
+                    const v = this.dataArray[i] / 255;
+                    const y = this.canvas.height / 2 + (v - 0.5) * this.canvas.height;
+                    const x = i * sliceWidth;
+
+                    if (i === 0) {
+                        this.ctx.moveTo(x, y);
+                    } else {
+                        this.ctx.lineTo(x, y);
+                    }
+                }
+
+                this.ctx.strokeStyle = '#667eea';
+                this.ctx.lineWidth = 3;
+                this.ctx.stroke();
+
+                // Shadow wave
+                this.ctx.globalAlpha = 0.5;
+                this.ctx.strokeStyle = '#f093fb';
+                this.ctx.stroke();
+                this.ctx.globalAlpha = 1;
+            }
+
+            drawCircle() {
+                const centerX = this.canvas.width / 2;
+                const centerY = this.canvas.height / 2;
+                const radius = Math.min(this.canvas.width, this.canvas.height) / 3;
+
+                for (let i = 0; i < this.barCount; i++) {
+                    const angle = (i / this.barCount) * Math.PI * 2;
+                    const barHeight = this.dataArray[i];
+
+                    const x1 = centerX + Math.cos(angle) * radius;
+                    const y1 = centerY + Math.sin(angle) * radius;
+                    const x2 = centerX + Math.cos(angle) * (radius + barHeight);
+                    const y2 = centerY + Math.sin(angle) * (radius + barHeight);
+
+                    const hue = (i / this.barCount) * 360;
+                    this.ctx.strokeStyle = `hsl(${hue}, 100%, 50%)`;
+                    this.ctx.lineWidth = (this.canvas.width / this.barCount) * 1.5;
+                    this.ctx.lineCap = 'round';
+
+                    this.ctx.beginPath();
+                    this.ctx.moveTo(x1, y1);
+                    this.ctx.lineTo(x2, y2);
+                    this.ctx.stroke();
+                }
+
+                // Center circle
+                this.ctx.beginPath();
+                this.ctx.arc(centerX, centerY, radius - 20, 0, Math.PI * 2);
+                this.ctx.fillStyle = 'rgba(0, 0, 0, 0.5)';
+                this.ctx.fill();
+                this.ctx.strokeStyle = '#667eea';
+                this.ctx.lineWidth = 3;
+                this.ctx.stroke();
+            }
+
+            drawParticles() {
+                const avgVolume = this.dataArray.reduce((a, b) => a + b) / this.barCount;
+
+                this.particles.forEach((particle, index) => {
+                    particle.x += particle.vx * (1 + avgVolume / 500);
+                    particle.y += particle.vy * (1 + avgVolume / 500);
+
+                    if (particle.x < 0 || particle.x > this.canvas.width) particle.vx *= -1;
+                    if (particle.y < 0 || particle.y > this.canvas.height) particle.vy *= -1;
+
+                    const hue = (index / this.particles.length) * 360;
+                    const size = particle.radius * (1 + avgVolume / 200);
+
+                    this.ctx.beginPath();
+                    this.ctx.arc(particle.x, particle.y, size, 0, Math.PI * 2);
+                    this.ctx.fillStyle = `hsl(${hue}, 100%, 50%)`;
+                    this.ctx.shadowBlur = 20;
+                    this.ctx.shadowColor = `hsl(${hue}, 100%, 50%)`;
+                    this.ctx.fill();
+                    this.ctx.shadowBlur = 0;
+
+                    // Draw connections
+                    this.particles.forEach((other, otherIndex) => {
+                        if (otherIndex > index) {
+                            const dx = particle.x - other.x;
+                            const dy = particle.y - other.y;
+                            const distance = Math.sqrt(dx * dx + dy * dy);
+
+                            if (distance < 150) {
+                                this.ctx.beginPath();
+                                this.ctx.moveTo(particle.x, particle.y);
+                                this.ctx.lineTo(other.x, other.y);
+                                this.ctx.strokeStyle = `rgba(102, 126, 234, ${1 - distance / 150})`;
+                                this.ctx.lineWidth = 1;
+                                this.ctx.stroke();
+                            }
+                        }
+                    });
+                });
+            }
+
+            animate() {
+                this.ctx.fillStyle = 'rgba(0, 0, 0, 0.1)';
+                this.ctx.fillRect(0, 0, this.canvas.width, this.canvas.height);
+
+                switch (this.mode) {
+                    case 'bars':
+                        this.drawBars();
+                        break;
+                    case 'wave':
+                        this.drawWave();
+                        break;
+                    case 'circle':
+                        this.drawCircle();
+                        break;
+                    case 'particles':
+                        this.drawParticles();
+                        break;
+                }
+
+                requestAnimationFrame(() => this.animate());
+            }
+        }
+
+        const visualizer = new AudioVisualizer();
+    </script>
+</body>
+</html>

@@ -1,0 +1,384 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>3D翻转卡片 - 3D Flip Card</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 40px 20px;
+        }
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+        .header {
+            text-align: center;
+            color: white;
+            margin-bottom: 50px;
+        }
+        .title {
+            font-size: clamp(2rem, 5vw, 3rem);
+            font-weight: 700;
+            margin-bottom: 10px;
+        }
+        .subtitle {
+            font-size: 1.1rem;
+            opacity: 0.9;
+        }
+        .cards-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 40px;
+            perspective: 1000px;
+        }
+        .flip-card {
+            width: 100%;
+            height: 400px;
+            position: relative;
+            cursor: pointer;
+        }
+        .flip-card-inner {
+            position: relative;
+            width: 100%;
+            height: 100%;
+            text-align: center;
+            transition: transform 0.8s;
+            transform-style: preserve-3d;
+        }
+        .flip-card:hover .flip-card-inner {
+            transform: rotateY(180deg);
+        }
+        .flip-card-front,
+        .flip-card-back {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            backface-visibility: hidden;
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            padding: 30px;
+        }
+        .flip-card-front {
+            background: white;
+        }
+        .flip-card-back {
+            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+            transform: rotateY(180deg);
+            color: white;
+        }
+        .card-icon {
+            font-size: 4rem;
+            margin-bottom: 20px;
+        }
+        .card-title {
+            font-size: 1.8rem;
+            font-weight: 700;
+            margin-bottom: 15px;
+        }
+        .card-description {
+            font-size: 1rem;
+            line-height: 1.6;
+            opacity: 0.9;
+        }
+        .flip-hint {
+            position: absolute;
+            bottom: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            font-size: 0.85rem;
+            opacity: 0.7;
+        }
+
+        /* 不同样式的翻转效果 */
+        .flip-card.horizontal .flip-card-inner {
+            transition: transform 0.8s;
+        }
+        .flip-card.horizontal:hover .flip-card-inner {
+            transform: rotateY(180deg);
+        }
+
+        .flip-card.vertical .flip-card-inner {
+            transition: transform 0.8s;
+        }
+        .flip-card.vertical:hover .flip-card-inner {
+            transform: rotateX(180deg);
+        }
+
+        /* 卡片样式变体 */
+        .card-style-1 .flip-card-front {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+        .card-style-1 .flip-card-back {
+            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+        }
+
+        .card-style-2 .flip-card-front {
+            background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+            color: white;
+        }
+        .card-style-2 .flip-card-back {
+            background: linear-gradient(135deg, #43e97b 0%, #38f9d7 100%);
+        }
+
+        .card-style-3 .flip-card-front {
+            background: linear-gradient(135deg, #fa709a 0%, #fee140 100%);
+            color: white;
+        }
+        .card-style-3 .flip-card-back {
+            background: linear-gradient(135deg, #30cfd0 0%, #330867 100%);
+        }
+
+        .card-style-4 .flip-card-front {
+            background: white;
+            color: #2c3e50;
+        }
+        .card-style-4 .flip-card-back {
+            background: linear-gradient(135deg, #ff6b6b 0%, #feca57 100%);
+        }
+
+        /* 点击翻转模式 */
+        .flip-card.click-mode .flip-card-inner {
+            transition: transform 0.8s;
+        }
+        .flip-card.click-mode:hover .flip-card-inner {
+            transform: none;
+        }
+        .flip-card.click-mode.flipped .flip-card-inner {
+            transform: rotateY(180deg);
+        }
+
+        .mode-toggle {
+            text-align: center;
+            margin-bottom: 30px;
+        }
+        .mode-toggle button {
+            background: white;
+            border: none;
+            padding: 12px 30px;
+            border-radius: 25px;
+            font-weight: 600;
+            cursor: pointer;
+            margin: 0 10px;
+            transition: all 0.3s ease;
+        }
+        .mode-toggle button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 20px rgba(0, 0, 0, 0.2);
+        }
+        .mode-toggle button.active {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+
+        .feature-list {
+            list-style: none;
+            text-align: left;
+        }
+        .feature-list li {
+            padding: 8px 0;
+            display: flex;
+            align-items: center;
+        }
+        .feature-list li:before {
+            content: "✓";
+            margin-right: 10px;
+            font-weight: 700;
+            font-size: 1.2rem;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1 class="title">🎴 3D翻转卡片</h1>
+            <p class="subtitle">悬停或点击卡片查看翻转效果</p>
+        </div>
+
+        <div class="mode-toggle">
+            <button class="active" onclick="setMode('hover')">悬停翻转</button>
+            <button onclick="setMode('click')">点击翻转</button>
+        </div>
+
+        <div class="cards-grid">
+            <!-- 卡片1：横向翻转 -->
+            <div class="flip-card horizontal card-style-1">
+                <div class="flip-card-inner">
+                    <div class="flip-card-front">
+                        <div class="card-icon">🚀</div>
+                        <h3 class="card-title">快速开发</h3>
+                        <p class="card-description">使用现代化技术栈，快速构建应用</p>
+                        <div class="flip-hint">悬停查看更多 →</div>
+                    </div>
+                    <div class="flip-card-back">
+                        <div class="card-icon">💡</div>
+                        <h3 class="card-title">核心特性</h3>
+                        <ul class="feature-list">
+                            <li>组件化开发</li>
+                            <li>响应式设计</li>
+                            <li>性能优化</li>
+                            <li>跨平台支持</li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 卡片2：横向翻转 -->
+            <div class="flip-card horizontal card-style-2">
+                <div class="flip-card-inner">
+                    <div class="flip-card-front">
+                        <div class="card-icon">🎨</div>
+                        <h3 class="card-title">精美设计</h3>
+                        <p class="card-description">现代化的UI设计，提升用户体验</p>
+                        <div class="flip-hint">悬停查看更多 →</div>
+                    </div>
+                    <div class="flip-card-back">
+                        <div class="card-icon">✨</div>
+                        <h3 class="card-title">设计亮点</h3>
+                        <ul class="feature-list">
+                            <li>扁平化风格</li>
+                            <li>渐变配色</li>
+                            <li>流畅动画</li>
+                            <li>极简主义</li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 卡片3：纵向翻转 -->
+            <div class="flip-card vertical card-style-3">
+                <div class="flip-card-inner">
+                    <div class="flip-card-front">
+                        <div class="card-icon">⚡</div>
+                        <h3 class="card-title">高性能</h3>
+                        <p class="card-description">优化的代码，极致的性能体验</p>
+                        <div class="flip-hint">悬停查看更多 ↓</div>
+                    </div>
+                    <div class="flip-card-back">
+                        <div class="card-icon">🔥</div>
+                        <h3 class="card-title">性能指标</h3>
+                        <ul class="feature-list">
+                            <li>秒级加载</li>
+                            <li>懒加载支持</li>
+                            <li>代码分割</li>
+                            <li>缓存优化</li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 卡片4：横向翻转 -->
+            <div class="flip-card horizontal card-style-4">
+                <div class="flip-card-inner">
+                    <div class="flip-card-front">
+                        <div class="card-icon">🛡️</div>
+                        <h3 class="card-title">安全可靠</h3>
+                        <p class="card-description">企业级安全保障，数据加密传输</p>
+                        <div class="flip-hint">悬停查看更多 →</div>
+                    </div>
+                    <div class="flip-card-back">
+                        <div class="card-icon">🔐</div>
+                        <h3 class="card-title">安全措施</h3>
+                        <ul class="feature-list">
+                            <li>数据加密</li>
+                            <li>身份验证</li>
+                            <li>权限控制</li>
+                            <li>审计日志</li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 卡片5：横向翻转 -->
+            <div class="flip-card horizontal card-style-1">
+                <div class="flip-card-inner">
+                    <div class="flip-card-front">
+                        <div class="card-icon">📱</div>
+                        <h3 class="card-title">移动优先</h3>
+                        <p class="card-description">完美适配各种屏幕尺寸</p>
+                        <div class="flip-hint">悬停查看更多 →</div>
+                    </div>
+                    <div class="flip-card-back">
+                        <div class="card-icon">📐</div>
+                        <h3 class="card-title">响应式布局</h3>
+                        <ul class="feature-list">
+                            <li>弹性布局</li>
+                            <li>媒体查询</li>
+                            <li>触摸优化</li>
+                            <li>自适应图片</li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 卡片6：纵向翻转 -->
+            <div class="flip-card vertical card-style-2">
+                <div class="flip-card-inner">
+                    <div class="flip-card-front">
+                        <div class="card-icon">🌐</div>
+                        <h3 class="card-title">国际化</h3>
+                        <p class="card-description">支持多语言，面向全球用户</p>
+                        <div class="flip-hint">悬停查看更多 ↓</div>
+                    </div>
+                    <div class="flip-card-back">
+                        <div class="card-icon">🗣️</div>
+                        <h3 class="card-title">语言支持</h3>
+                        <ul class="feature-list">
+                            <li>中文简体</li>
+                            <li>中文繁体</li>
+                            <li>英文</li>
+                            <li>更多语言...</li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let currentMode = 'hover';
+
+        function setMode(mode) {
+            currentMode = mode;
+            const cards = document.querySelectorAll('.flip-card');
+            const buttons = document.querySelectorAll('.mode-toggle button');
+
+            // 更新按钮状态
+            buttons.forEach(btn => btn.classList.remove('active'));
+            event.target.classList.add('active');
+
+            // 更新卡片模式
+            cards.forEach(card => {
+                if (mode === 'click') {
+                    card.classList.add('click-mode');
+                    card.classList.remove('flipped');
+                } else {
+                    card.classList.remove('click-mode', 'flipped');
+                }
+            });
+        }
+
+        // 点击翻转逻辑
+        document.addEventListener('DOMContentLoaded', () => {
+            const cards = document.querySelectorAll('.flip-card');
+
+            cards.forEach(card => {
+                card.addEventListener('click', () => {
+                    if (currentMode === 'click') {
+                        card.classList.toggle('flipped');
+                    }
+                });
+            });
+        });
+    </script>
+</body>
+</html>

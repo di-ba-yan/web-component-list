@@ -1,0 +1,452 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>滑块验证 - Slider Captcha</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+
+        .container {
+            width: 100%;
+            max-width: 400px;
+        }
+
+        .captcha-wrapper {
+            background: white;
+            border-radius: 15px;
+            padding: 30px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+        }
+
+        .title {
+            text-align: center;
+            color: #2c3e50;
+            margin-bottom: 10px;
+            font-size: 1.8rem;
+            font-weight: 700;
+        }
+
+        .subtitle {
+            text-align: center;
+            color: #7f8c8d;
+            margin-bottom: 30px;
+            font-size: 0.95rem;
+        }
+
+        .image-container {
+            position: relative;
+            width: 100%;
+            height: 200px;
+            background: linear-gradient(135deg, #e0e7ff 0%, #cfd9ff 100%);
+            border-radius: 10px;
+            margin-bottom: 20px;
+            overflow: hidden;
+            border: 2px solid #e0e0e0;
+        }
+
+        .puzzle-piece {
+            position: absolute;
+            width: 60px;
+            height: 60px;
+            background: white;
+            border: 2px solid #3498db;
+            border-radius: 8px;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+            transition: left 0.1s ease;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 2rem;
+        }
+
+        .puzzle-target {
+            position: absolute;
+            width: 60px;
+            height: 60px;
+            border: 3px dashed #bdc3c7;
+            border-radius: 8px;
+            background: rgba(255, 255, 255, 0.5);
+        }
+
+        .slider-container {
+            position: relative;
+            width: 100%;
+            height: 50px;
+            background: #f0f0f0;
+            border-radius: 25px;
+            overflow: hidden;
+            margin-bottom: 20px;
+            box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.1);
+        }
+
+        .slider-track {
+            position: absolute;
+            left: 0;
+            top: 0;
+            height: 100%;
+            background: linear-gradient(90deg, #3498db 0%, #2ecc71 100%);
+            border-radius: 25px;
+            transition: background 0.3s ease;
+        }
+
+        .slider-track.success {
+            background: linear-gradient(90deg, #2ecc71 0%, #27ae60 100%);
+        }
+
+        .slider-track.error {
+            background: linear-gradient(90deg, #e74c3c 0%, #c0392b 100%);
+        }
+
+        .slider-button {
+            position: absolute;
+            left: 0;
+            top: 50%;
+            transform: translateY(-50%);
+            width: 50px;
+            height: 50px;
+            background: white;
+            border-radius: 50%;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+            cursor: grab;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.5rem;
+            transition: all 0.3s ease;
+            z-index: 10;
+        }
+
+        .slider-button:active {
+            cursor: grabbing;
+            transform: translateY(-50%) scale(0.95);
+        }
+
+        .slider-button.success {
+            background: #2ecc71;
+            color: white;
+        }
+
+        .slider-button.error {
+            background: #e74c3c;
+            color: white;
+        }
+
+        .slider-text {
+            position: absolute;
+            width: 100%;
+            text-align: center;
+            top: 50%;
+            transform: translateY(-50%);
+            color: #7f8c8d;
+            font-weight: 600;
+            pointer-events: none;
+            user-select: none;
+        }
+
+        .slider-text.hidden {
+            opacity: 0;
+        }
+
+        .message {
+            text-align: center;
+            padding: 15px;
+            border-radius: 10px;
+            font-weight: 600;
+            margin-bottom: 20px;
+            opacity: 0;
+            transition: opacity 0.3s ease;
+        }
+
+        .message.show {
+            opacity: 1;
+        }
+
+        .message.success {
+            background: #d4edda;
+            color: #155724;
+        }
+
+        .message.error {
+            background: #f8d7da;
+            color: #721c24;
+        }
+
+        .refresh-btn {
+            width: 100%;
+            padding: 12px;
+            background: #3498db;
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .refresh-btn:hover {
+            background: #2980b9;
+            transform: translateY(-2px);
+        }
+
+        .stats {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 10px;
+            margin-top: 20px;
+        }
+
+        .stat-item {
+            text-align: center;
+            padding: 12px;
+            background: #f8f9fa;
+            border-radius: 8px;
+        }
+
+        .stat-label {
+            font-size: 0.8rem;
+            color: #7f8c8d;
+            margin-bottom: 5px;
+        }
+
+        .stat-value {
+            font-size: 1.5rem;
+            font-weight: 700;
+            color: #2c3e50;
+        }
+
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            25% { transform: translateX(-10px); }
+            75% { transform: translateX(10px); }
+        }
+
+        .shake {
+            animation: shake 0.5s;
+        }
+
+        @media (max-width: 480px) {
+            .captcha-wrapper {
+                padding: 20px;
+            }
+
+            .image-container {
+                height: 150px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="captcha-wrapper">
+            <h1 class="title">🔒 滑块验证</h1>
+            <p class="subtitle">拖动滑块完成拼图验证</p>
+
+            <!-- Image Container -->
+            <div class="image-container" id="imageContainer">
+                <div class="puzzle-target" id="puzzleTarget"></div>
+                <div class="puzzle-piece" id="puzzlePiece">🧩</div>
+            </div>
+
+            <!-- Message -->
+            <div class="message" id="message"></div>
+
+            <!-- Slider -->
+            <div class="slider-container">
+                <div class="slider-track" id="sliderTrack"></div>
+                <div class="slider-button" id="sliderButton">
+                    <span>➤</span>
+                </div>
+                <div class="slider-text" id="sliderText">向右拖动滑块完成验证</div>
+            </div>
+
+            <!-- Refresh Button -->
+            <button class="refresh-btn" id="refreshBtn">🔄 重新验证</button>
+
+            <!-- Stats -->
+            <div class="stats">
+                <div class="stat-item">
+                    <div class="stat-label">尝试次数</div>
+                    <div class="stat-value" id="attempts">0</div>
+                </div>
+                <div class="stat-item">
+                    <div class="stat-label">成功次数</div>
+                    <div class="stat-value" id="successes">0</div>
+                </div>
+                <div class="stat-item">
+                    <div class="stat-label">成功率</div>
+                    <div class="stat-value" id="successRate">0%</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        class SliderCaptcha {
+            constructor() {
+                this.sliderButton = document.getElementById('sliderButton');
+                this.sliderTrack = document.getElementById('sliderTrack');
+                this.sliderText = document.getElementById('sliderText');
+                this.puzzlePiece = document.getElementById('puzzlePiece');
+                this.puzzleTarget = document.getElementById('puzzleTarget');
+                this.imageContainer = document.getElementById('imageContainer');
+                this.message = document.getElementById('message');
+
+                this.isDragging = false;
+                this.startX = 0;
+                this.currentX = 0;
+                this.targetX = 0;
+                this.maxX = 0;
+                this.tolerance = 10;
+
+                this.stats = {
+                    attempts: 0,
+                    successes: 0
+                };
+
+                this.init();
+            }
+
+            init() {
+                this.resetPosition();
+                this.bindEvents();
+            }
+
+            resetPosition() {
+                const containerWidth = this.imageContainer.offsetWidth;
+                const pieceWidth = this.puzzlePiece.offsetWidth;
+
+                this.maxX = containerWidth - pieceWidth - 40;
+                this.targetX = Math.random() * (this.maxX - 100) + 100;
+
+                this.puzzleTarget.style.left = this.targetX + 'px';
+                this.puzzleTarget.style.top = Math.random() * (140 - 60) + 'px';
+
+                this.puzzlePiece.style.left = '0px';
+                this.puzzlePiece.style.top = this.puzzleTarget.style.top;
+
+                this.sliderButton.style.left = '0px';
+                this.sliderTrack.style.width = '0px';
+                this.sliderText.classList.remove('hidden');
+
+                // Reset states
+                this.sliderButton.classList.remove('success', 'error');
+                this.sliderTrack.classList.remove('success', 'error');
+                this.message.classList.remove('show');
+                this.imageContainer.classList.remove('shake');
+            }
+
+            bindEvents() {
+                this.sliderButton.addEventListener('mousedown', (e) => this.startDrag(e));
+                document.addEventListener('mousemove', (e) => this.drag(e));
+                document.addEventListener('mouseup', () => this.stopDrag());
+
+                this.sliderButton.addEventListener('touchstart', (e) => this.startDrag(e.touches[0]));
+                document.addEventListener('touchmove', (e) => this.drag(e.touches[0]));
+                document.addEventListener('touchend', () => this.stopDrag());
+
+                document.getElementById('refreshBtn').addEventListener('click', () => {
+                    this.resetPosition();
+                });
+            }
+
+            startDrag(e) {
+                this.isDragging = true;
+                this.startX = e.clientX;
+                this.sliderText.classList.add('hidden');
+            }
+
+            drag(e) {
+                if (!this.isDragging) return;
+
+                const deltaX = e.clientX - this.startX;
+                const maxSlide = this.imageContainer.offsetWidth - this.sliderButton.offsetWidth;
+                this.currentX = Math.max(0, Math.min(deltaX, maxSlide));
+
+                this.sliderButton.style.left = this.currentX + 'px';
+                this.sliderTrack.style.width = this.currentX + 'px';
+                this.puzzlePiece.style.left = this.currentX + 'px';
+            }
+
+            stopDrag() {
+                if (!this.isDragging) return;
+                this.isDragging = false;
+
+                this.stats.attempts++;
+                this.updateStats();
+
+                const difference = Math.abs(this.currentX - this.targetX);
+
+                if (difference <= this.tolerance) {
+                    this.onSuccess();
+                } else {
+                    this.onError();
+                }
+            }
+
+            onSuccess() {
+                this.stats.successes++;
+                this.updateStats();
+
+                this.sliderButton.classList.add('success');
+                this.sliderTrack.classList.add('success');
+                this.sliderButton.querySelector('span').textContent = '✓';
+
+                this.showMessage('验证成功！', 'success');
+
+                setTimeout(() => {
+                    this.resetPosition();
+                    this.sliderButton.querySelector('span').textContent = '➤';
+                }, 2000);
+            }
+
+            onError() {
+                this.sliderButton.classList.add('error');
+                this.sliderTrack.classList.add('error');
+                this.sliderButton.querySelector('span').textContent = '✗';
+                this.imageContainer.classList.add('shake');
+
+                this.showMessage('验证失败，请重试', 'error');
+
+                setTimeout(() => {
+                    this.resetPosition();
+                    this.sliderButton.querySelector('span').textContent = '➤';
+                }, 1000);
+            }
+
+            showMessage(text, type) {
+                this.message.textContent = text;
+                this.message.className = `message ${type} show`;
+            }
+
+            updateStats() {
+                document.getElementById('attempts').textContent = this.stats.attempts;
+                document.getElementById('successes').textContent = this.stats.successes;
+
+                const rate = this.stats.attempts > 0
+                    ? Math.round((this.stats.successes / this.stats.attempts) * 100)
+                    : 0;
+                document.getElementById('successRate').textContent = rate + '%';
+            }
+        }
+
+        // Initialize
+        const captcha = new SliderCaptcha();
+    </script>
+</body>
+</html>

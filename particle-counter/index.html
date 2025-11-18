@@ -1,0 +1,262 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>动态粒子统计 - Particle Counter</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+        .container {
+            max-width: 1200px;
+            width: 100%;
+        }
+        .title {
+            text-align: center;
+            font-size: 3rem;
+            font-weight: 700;
+            color: white;
+            margin-bottom: 50px;
+            text-shadow: 0 4px 8px rgba(0, 0, 0, 0.3);
+        }
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 40px;
+        }
+        .stat-card {
+            background: rgba(255, 255, 255, 0.95);
+            border-radius: 20px;
+            padding: 40px;
+            text-align: center;
+            position: relative;
+            overflow: hidden;
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.2);
+        }
+        .stat-canvas {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+        }
+        .stat-content {
+            position: relative;
+            z-index: 1;
+        }
+        .stat-icon {
+            font-size: 4rem;
+            margin-bottom: 20px;
+        }
+        .stat-number {
+            font-size: 4rem;
+            font-weight: 700;
+            color: #667eea;
+            margin-bottom: 10px;
+        }
+        .stat-label {
+            font-size: 1.2rem;
+            color: #666;
+            font-weight: 600;
+        }
+        .stat-change {
+            margin-top: 10px;
+            font-size: 1rem;
+            color: #4caf50;
+            font-weight: 600;
+        }
+        .controls {
+            margin-top: 40px;
+            text-align: center;
+        }
+        .btn {
+            background: white;
+            color: #667eea;
+            border: none;
+            padding: 15px 40px;
+            font-size: 1.1rem;
+            font-weight: 600;
+            border-radius: 50px;
+            cursor: pointer;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.2);
+            transition: transform 0.2s;
+        }
+        .btn:hover {
+            transform: translateY(-2px);
+        }
+        .btn:active {
+            transform: translateY(0);
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1 class="title">💥 动态粒子统计</h1>
+        <div class="stats-grid">
+            <div class="stat-card">
+                <canvas class="stat-canvas" id="canvas1"></canvas>
+                <div class="stat-content">
+                    <div class="stat-icon">👥</div>
+                    <div class="stat-number" id="users">0</div>
+                    <div class="stat-label">在线用户</div>
+                    <div class="stat-change">+12.5%</div>
+                </div>
+            </div>
+            <div class="stat-card">
+                <canvas class="stat-canvas" id="canvas2"></canvas>
+                <div class="stat-content">
+                    <div class="stat-icon">📊</div>
+                    <div class="stat-number" id="revenue">0</div>
+                    <div class="stat-label">今日收入 (¥)</div>
+                    <div class="stat-change">+28.3%</div>
+                </div>
+            </div>
+            <div class="stat-card">
+                <canvas class="stat-canvas" id="canvas3"></canvas>
+                <div class="stat-content">
+                    <div class="stat-icon">🎯</div>
+                    <div class="stat-number" id="orders">0</div>
+                    <div class="stat-label">订单数</div>
+                    <div class="stat-change">+15.8%</div>
+                </div>
+            </div>
+        </div>
+        <div class="controls">
+            <button class="btn" onclick="refreshStats()">🔄 刷新数据</button>
+        </div>
+    </div>
+
+    <script>
+        class Particle {
+            constructor(x, y, color) {
+                this.x = x;
+                this.y = y;
+                this.vx = (Math.random() - 0.5) * 6;
+                this.vy = (Math.random() - 0.5) * 6 - 2;
+                this.radius = Math.random() * 3 + 1;
+                this.color = color;
+                this.opacity = 1;
+                this.gravity = 0.2;
+            }
+
+            update() {
+                this.vy += this.gravity;
+                this.x += this.vx;
+                this.y += this.vy;
+                this.opacity -= 0.02;
+            }
+
+            draw(ctx) {
+                ctx.save();
+                ctx.globalAlpha = this.opacity;
+                ctx.beginPath();
+                ctx.arc(this.x, this.y, this.radius, 0, Math.PI * 2);
+                ctx.fillStyle = this.color;
+                ctx.fill();
+                ctx.restore();
+            }
+
+            isDead() {
+                return this.opacity <= 0;
+            }
+        }
+
+        class ParticleCounter {
+            constructor(canvasId, numberId, target, color) {
+                this.canvas = document.getElementById(canvasId);
+                this.ctx = this.canvas.getContext('2d');
+                this.numberEl = document.getElementById(numberId);
+                this.target = target;
+                this.current = 0;
+                this.color = color;
+                this.particles = [];
+
+                this.canvas.width = this.canvas.offsetWidth;
+                this.canvas.height = this.canvas.offsetHeight;
+
+                this.animate();
+            }
+
+            createExplosion() {
+                const centerX = this.canvas.width / 2;
+                const centerY = this.canvas.height / 2;
+
+                for (let i = 0; i < 30; i++) {
+                    this.particles.push(new Particle(centerX, centerY, this.color));
+                }
+            }
+
+            animate() {
+                this.ctx.clearRect(0, 0, this.canvas.width, this.canvas.height);
+
+                for (let i = this.particles.length - 1; i >= 0; i--) {
+                    const particle = this.particles[i];
+                    particle.update();
+                    particle.draw(this.ctx);
+
+                    if (particle.isDead()) {
+                        this.particles.splice(i, 1);
+                    }
+                }
+
+                requestAnimationFrame(() => this.animate());
+            }
+
+            countTo(target) {
+                this.target = target;
+                const duration = 2000;
+                const start = this.current;
+                const startTime = Date.now();
+
+                const tick = () => {
+                    const elapsed = Date.now() - startTime;
+                    const progress = Math.min(elapsed / duration, 1);
+
+                    const easeOutQuart = 1 - Math.pow(1 - progress, 4);
+                    this.current = Math.floor(start + (target - start) * easeOutQuart);
+
+                    this.numberEl.textContent = this.current.toLocaleString();
+
+                    if (progress < 1) {
+                        requestAnimationFrame(tick);
+                    } else {
+                        this.current = target;
+                        this.numberEl.textContent = target.toLocaleString();
+                        this.createExplosion();
+                    }
+                };
+
+                tick();
+            }
+        }
+
+        const counter1 = new ParticleCounter('canvas1', 'users', 0, '#667eea');
+        const counter2 = new ParticleCounter('canvas2', 'revenue', 0, '#f093fb');
+        const counter3 = new ParticleCounter('canvas3', 'orders', 0, '#4facfe');
+
+        function refreshStats() {
+            const users = Math.floor(Math.random() * 5000) + 1000;
+            const revenue = Math.floor(Math.random() * 50000) + 10000;
+            const orders = Math.floor(Math.random() * 500) + 100;
+
+            counter1.countTo(users);
+            setTimeout(() => counter2.countTo(revenue), 200);
+            setTimeout(() => counter3.countTo(orders), 400);
+        }
+
+        // 初始化
+        setTimeout(() => {
+            refreshStats();
+        }, 500);
+    </script>
+</body>
+</html>

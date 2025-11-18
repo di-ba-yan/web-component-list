@@ -1,0 +1,832 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>图片裁剪器 - Image Cropper</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+            background: linear-gradient(135deg, #1e3c72 0%, #2a5298 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        .header {
+            text-align: center;
+            color: white;
+            margin-bottom: 30px;
+        }
+
+        .title {
+            font-size: clamp(1.8rem, 5vw, 2.5rem);
+            font-weight: 700;
+            margin-bottom: 10px;
+        }
+
+        .subtitle {
+            font-size: clamp(0.9rem, 2vw, 1.1rem);
+            opacity: 0.9;
+        }
+
+        .main-layout {
+            display: grid;
+            grid-template-columns: 1fr 300px;
+            gap: 20px;
+        }
+
+        .editor-panel {
+            background: white;
+            border-radius: 15px;
+            padding: 30px;
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.3);
+        }
+
+        .upload-area {
+            border: 3px dashed #e0e0e0;
+            border-radius: 10px;
+            padding: 60px 20px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            background: #f8f9fa;
+        }
+
+        .upload-area:hover {
+            border-color: #00bcd4;
+            background: #e0f7fa;
+        }
+
+        .upload-area.dragover {
+            border-color: #00bcd4;
+            background: #b2ebf2;
+        }
+
+        .upload-icon {
+            font-size: 4rem;
+            margin-bottom: 15px;
+        }
+
+        .upload-text {
+            font-size: 1.1rem;
+            color: #2c3e50;
+            font-weight: 600;
+            margin-bottom: 10px;
+        }
+
+        .upload-hint {
+            font-size: 0.9rem;
+            color: #7f8c8d;
+        }
+
+        #fileInput {
+            display: none;
+        }
+
+        .canvas-container {
+            position: relative;
+            width: 100%;
+            height: 500px;
+            background: #f5f5f5;
+            border-radius: 10px;
+            overflow: hidden;
+            display: none;
+        }
+
+        .canvas-container.active {
+            display: block;
+        }
+
+        #canvas {
+            cursor: move;
+            display: block;
+            margin: 0 auto;
+        }
+
+        .crop-box {
+            position: absolute;
+            border: 2px solid #00bcd4;
+            box-shadow: 0 0 0 9999px rgba(0, 0, 0, 0.5);
+            cursor: move;
+        }
+
+        .crop-handle {
+            position: absolute;
+            width: 12px;
+            height: 12px;
+            background: white;
+            border: 2px solid #00bcd4;
+            border-radius: 50%;
+        }
+
+        .crop-handle.nw { top: -6px; left: -6px; cursor: nwse-resize; }
+        .crop-handle.ne { top: -6px; right: -6px; cursor: nesw-resize; }
+        .crop-handle.sw { bottom: -6px; left: -6px; cursor: nesw-resize; }
+        .crop-handle.se { bottom: -6px; right: -6px; cursor: nwse-resize; }
+        .crop-handle.n { top: -6px; left: 50%; transform: translateX(-50%); cursor: ns-resize; }
+        .crop-handle.s { bottom: -6px; left: 50%; transform: translateX(-50%); cursor: ns-resize; }
+        .crop-handle.w { top: 50%; left: -6px; transform: translateY(-50%); cursor: ew-resize; }
+        .crop-handle.e { top: 50%; right: -6px; transform: translateY(-50%); cursor: ew-resize; }
+
+        .controls {
+            margin-top: 20px;
+            padding: 20px;
+            background: #f8f9fa;
+            border-radius: 10px;
+        }
+
+        .control-group {
+            margin-bottom: 20px;
+        }
+
+        .control-group:last-child {
+            margin-bottom: 0;
+        }
+
+        .control-label {
+            display: block;
+            font-size: 0.9rem;
+            font-weight: 600;
+            color: #2c3e50;
+            margin-bottom: 10px;
+        }
+
+        .control-row {
+            display: flex;
+            gap: 10px;
+            align-items: center;
+        }
+
+        .slider {
+            flex: 1;
+            -webkit-appearance: none;
+            appearance: none;
+            height: 8px;
+            border-radius: 4px;
+            background: #e0e0e0;
+            outline: none;
+        }
+
+        .slider::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            background: #00bcd4;
+            cursor: pointer;
+        }
+
+        .slider::-moz-range-thumb {
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            background: #00bcd4;
+            cursor: pointer;
+            border: none;
+        }
+
+        .slider-value {
+            min-width: 45px;
+            text-align: right;
+            font-weight: 600;
+            color: #2c3e50;
+        }
+
+        .btn-group {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 10px;
+        }
+
+        .btn {
+            padding: 10px 15px;
+            border: none;
+            border-radius: 8px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-size: 0.9rem;
+        }
+
+        .btn-icon {
+            background: white;
+            color: #2c3e50;
+            border: 2px solid #e0e0e0;
+        }
+
+        .btn-icon:hover {
+            border-color: #00bcd4;
+            color: #00bcd4;
+        }
+
+        .sidebar {
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+
+        .panel {
+            background: white;
+            border-radius: 15px;
+            padding: 25px;
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.3);
+        }
+
+        .panel-title {
+            font-size: 1.1rem;
+            font-weight: 700;
+            color: #2c3e50;
+            margin-bottom: 15px;
+        }
+
+        .ratio-buttons {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 8px;
+        }
+
+        .ratio-btn {
+            padding: 12px;
+            background: #f8f9fa;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            text-align: center;
+        }
+
+        .ratio-btn:hover {
+            border-color: #00bcd4;
+            background: #e0f7fa;
+        }
+
+        .ratio-btn.active {
+            background: #00bcd4;
+            color: white;
+            border-color: #00bcd4;
+        }
+
+        .preview-box {
+            width: 100%;
+            aspect-ratio: 1;
+            border: 2px solid #e0e0e0;
+            border-radius: 10px;
+            overflow: hidden;
+            background: #f8f9fa;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        #preview {
+            max-width: 100%;
+            max-height: 100%;
+            display: block;
+        }
+
+        .action-buttons {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #00bcd4 0%, #0097a7 100%);
+            color: white;
+            padding: 15px;
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(0, 188, 212, 0.4);
+        }
+
+        .btn-secondary {
+            background: #f8f9fa;
+            color: #7f8c8d;
+            padding: 12px;
+        }
+
+        .btn-secondary:hover {
+            background: #e9ecef;
+        }
+
+        @media (max-width: 968px) {
+            .main-layout {
+                grid-template-columns: 1fr;
+            }
+
+            .btn-group {
+                grid-template-columns: repeat(4, 1fr);
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1 class="title">✂️ 图片裁剪器</h1>
+            <p class="subtitle">专业的图片裁剪和编辑工具</p>
+        </div>
+
+        <div class="main-layout">
+            <!-- Editor Panel -->
+            <div class="editor-panel">
+                <!-- Upload Area -->
+                <div class="upload-area" id="uploadArea">
+                    <div class="upload-icon">📁</div>
+                    <div class="upload-text">点击或拖拽图片到此处</div>
+                    <div class="upload-hint">支持 JPG、PNG、GIF 格式</div>
+                    <input type="file" id="fileInput" accept="image/*">
+                </div>
+
+                <!-- Canvas Container -->
+                <div class="canvas-container" id="canvasContainer">
+                    <canvas id="canvas"></canvas>
+                    <div class="crop-box" id="cropBox" style="display: none;">
+                        <div class="crop-handle nw"></div>
+                        <div class="crop-handle ne"></div>
+                        <div class="crop-handle sw"></div>
+                        <div class="crop-handle se"></div>
+                        <div class="crop-handle n"></div>
+                        <div class="crop-handle s"></div>
+                        <div class="crop-handle w"></div>
+                        <div class="crop-handle e"></div>
+                    </div>
+                </div>
+
+                <!-- Controls -->
+                <div class="controls" id="controls" style="display: none;">
+                    <div class="control-group">
+                        <label class="control-label">缩放 (Zoom)</label>
+                        <div class="control-row">
+                            <input type="range" class="slider" id="zoomSlider" min="10" max="300" value="100">
+                            <span class="slider-value" id="zoomValue">100%</span>
+                        </div>
+                    </div>
+
+                    <div class="control-group">
+                        <label class="control-label">旋转 (Rotate)</label>
+                        <div class="control-row">
+                            <input type="range" class="slider" id="rotateSlider" min="0" max="360" value="0">
+                            <span class="slider-value" id="rotateValue">0°</span>
+                        </div>
+                    </div>
+
+                    <div class="control-group">
+                        <label class="control-label">快捷操作</label>
+                        <div class="btn-group">
+                            <button class="btn btn-icon" id="rotateLeftBtn">↶ 左转</button>
+                            <button class="btn btn-icon" id="rotateRightBtn">↷ 右转</button>
+                            <button class="btn btn-icon" id="flipHBtn">↔ 水平</button>
+                            <button class="btn btn-icon" id="flipVBtn">↕ 垂直</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Sidebar -->
+            <div class="sidebar">
+                <!-- Aspect Ratio -->
+                <div class="panel">
+                    <div class="panel-title">裁剪比例</div>
+                    <div class="ratio-buttons">
+                        <button class="ratio-btn active" data-ratio="free">自由</button>
+                        <button class="ratio-btn" data-ratio="1:1">1:1</button>
+                        <button class="ratio-btn" data-ratio="4:3">4:3</button>
+                        <button class="ratio-btn" data-ratio="16:9">16:9</button>
+                        <button class="ratio-btn" data-ratio="3:4">3:4</button>
+                        <button class="ratio-btn" data-ratio="9:16">9:16</button>
+                    </div>
+                </div>
+
+                <!-- Preview -->
+                <div class="panel">
+                    <div class="panel-title">预览</div>
+                    <div class="preview-box">
+                        <canvas id="preview"></canvas>
+                    </div>
+                </div>
+
+                <!-- Actions -->
+                <div class="panel">
+                    <div class="action-buttons">
+                        <button class="btn btn-primary" id="cropBtn">✂️ 裁剪图片</button>
+                        <button class="btn btn-primary" id="downloadBtn" style="display: none;">💾 下载图片</button>
+                        <button class="btn btn-secondary" id="resetBtn">🔄 重新选择</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        class ImageCropper {
+            constructor() {
+                this.image = null;
+                this.canvas = document.getElementById('canvas');
+                this.ctx = this.canvas.getContext('2d');
+                this.preview = document.getElementById('preview');
+                this.previewCtx = this.preview.getContext('2d');
+
+                this.scale = 1;
+                this.rotation = 0;
+                this.flipH = 1;
+                this.flipV = 1;
+
+                this.aspectRatio = null;
+                this.cropArea = { x: 50, y: 50, width: 200, height: 200 };
+
+                this.isDragging = false;
+                this.isResizing = false;
+                this.dragHandle = null;
+                this.dragStart = { x: 0, y: 0 };
+
+                this.init();
+            }
+
+            init() {
+                const uploadArea = document.getElementById('uploadArea');
+                const fileInput = document.getElementById('fileInput');
+
+                // Upload area click
+                uploadArea.addEventListener('click', () => fileInput.click());
+
+                // File input change
+                fileInput.addEventListener('change', (e) => {
+                    if (e.target.files.length > 0) {
+                        this.loadImage(e.target.files[0]);
+                    }
+                });
+
+                // Drag and drop
+                uploadArea.addEventListener('dragover', (e) => {
+                    e.preventDefault();
+                    uploadArea.classList.add('dragover');
+                });
+
+                uploadArea.addEventListener('dragleave', () => {
+                    uploadArea.classList.remove('dragover');
+                });
+
+                uploadArea.addEventListener('drop', (e) => {
+                    e.preventDefault();
+                    uploadArea.classList.remove('dragover');
+                    if (e.dataTransfer.files.length > 0) {
+                        this.loadImage(e.dataTransfer.files[0]);
+                    }
+                });
+
+                // Controls
+                document.getElementById('zoomSlider').addEventListener('input', (e) => {
+                    this.scale = e.target.value / 100;
+                    document.getElementById('zoomValue').textContent = e.target.value + '%';
+                    this.render();
+                });
+
+                document.getElementById('rotateSlider').addEventListener('input', (e) => {
+                    this.rotation = e.target.value;
+                    document.getElementById('rotateValue').textContent = e.target.value + '°';
+                    this.render();
+                });
+
+                document.getElementById('rotateLeftBtn').addEventListener('click', () => {
+                    this.rotation = (parseInt(this.rotation) - 90) % 360;
+                    document.getElementById('rotateSlider').value = this.rotation;
+                    document.getElementById('rotateValue').textContent = this.rotation + '°';
+                    this.render();
+                });
+
+                document.getElementById('rotateRightBtn').addEventListener('click', () => {
+                    this.rotation = (parseInt(this.rotation) + 90) % 360;
+                    document.getElementById('rotateSlider').value = this.rotation;
+                    document.getElementById('rotateValue').textContent = this.rotation + '°';
+                    this.render();
+                });
+
+                document.getElementById('flipHBtn').addEventListener('click', () => {
+                    this.flipH *= -1;
+                    this.render();
+                });
+
+                document.getElementById('flipVBtn').addEventListener('click', () => {
+                    this.flipV *= -1;
+                    this.render();
+                });
+
+                // Aspect ratio
+                document.querySelectorAll('.ratio-btn').forEach(btn => {
+                    btn.addEventListener('click', () => {
+                        document.querySelectorAll('.ratio-btn').forEach(b => b.classList.remove('active'));
+                        btn.classList.add('active');
+                        this.setAspectRatio(btn.dataset.ratio);
+                    });
+                });
+
+                // Actions
+                document.getElementById('cropBtn').addEventListener('click', () => this.crop());
+                document.getElementById('downloadBtn').addEventListener('click', () => this.download());
+                document.getElementById('resetBtn').addEventListener('click', () => this.reset());
+
+                // Crop box dragging
+                this.initCropBox();
+            }
+
+            loadImage(file) {
+                const reader = new FileReader();
+                reader.onload = (e) => {
+                    const img = new Image();
+                    img.onload = () => {
+                        this.image = img;
+                        this.setupCanvas();
+                        this.render();
+                        this.showEditor();
+                    };
+                    img.src = e.target.result;
+                };
+                reader.readAsDataURL(file);
+            }
+
+            setupCanvas() {
+                const container = document.getElementById('canvasContainer');
+                const maxWidth = container.clientWidth;
+                const maxHeight = 500;
+
+                let width = this.image.width;
+                let height = this.image.height;
+
+                if (width > maxWidth) {
+                    height = (height * maxWidth) / width;
+                    width = maxWidth;
+                }
+
+                if (height > maxHeight) {
+                    width = (width * maxHeight) / height;
+                    height = maxHeight;
+                }
+
+                this.canvas.width = width;
+                this.canvas.height = height;
+
+                // Initialize crop area
+                const size = Math.min(width, height) * 0.6;
+                this.cropArea = {
+                    x: (width - size) / 2,
+                    y: (height - size) / 2,
+                    width: size,
+                    height: size
+                };
+
+                this.updateCropBox();
+            }
+
+            render() {
+                if (!this.image) return;
+
+                this.ctx.clearRect(0, 0, this.canvas.width, this.canvas.height);
+                this.ctx.save();
+
+                // Center point
+                const cx = this.canvas.width / 2;
+                const cy = this.canvas.height / 2;
+
+                this.ctx.translate(cx, cy);
+                this.ctx.rotate((this.rotation * Math.PI) / 180);
+                this.ctx.scale(this.scale * this.flipH, this.scale * this.flipV);
+
+                const imgWidth = this.image.width;
+                const imgHeight = this.image.height;
+                const scale = Math.min(this.canvas.width / imgWidth, this.canvas.height / imgHeight);
+
+                this.ctx.drawImage(
+                    this.image,
+                    -imgWidth * scale / 2,
+                    -imgHeight * scale / 2,
+                    imgWidth * scale,
+                    imgHeight * scale
+                );
+
+                this.ctx.restore();
+                this.updatePreview();
+            }
+
+            initCropBox() {
+                const cropBox = document.getElementById('cropBox');
+                const handles = cropBox.querySelectorAll('.crop-handle');
+
+                // Drag crop box
+                cropBox.addEventListener('mousedown', (e) => {
+                    if (e.target === cropBox) {
+                        this.isDragging = true;
+                        this.dragStart = { x: e.clientX - this.cropArea.x, y: e.clientY - this.cropArea.y };
+                    }
+                });
+
+                // Resize handles
+                handles.forEach(handle => {
+                    handle.addEventListener('mousedown', (e) => {
+                        e.stopPropagation();
+                        this.isResizing = true;
+                        this.dragHandle = handle.className.split(' ')[1];
+                        this.dragStart = { x: e.clientX, y: e.clientY };
+                    });
+                });
+
+                document.addEventListener('mousemove', (e) => {
+                    if (this.isDragging) {
+                        this.cropArea.x = e.clientX - this.dragStart.x;
+                        this.cropArea.y = e.clientY - this.dragStart.y;
+                        this.constrainCropArea();
+                        this.updateCropBox();
+                        this.updatePreview();
+                    } else if (this.isResizing) {
+                        this.resizeCropArea(e);
+                    }
+                });
+
+                document.addEventListener('mouseup', () => {
+                    this.isDragging = false;
+                    this.isResizing = false;
+                    this.dragHandle = null;
+                });
+            }
+
+            resizeCropArea(e) {
+                const dx = e.clientX - this.dragStart.x;
+                const dy = e.clientY - this.dragStart.y;
+                this.dragStart = { x: e.clientX, y: e.clientY };
+
+                const { x, y, width, height } = this.cropArea;
+
+                switch (this.dragHandle) {
+                    case 'nw':
+                        this.cropArea.x += dx;
+                        this.cropArea.y += dy;
+                        this.cropArea.width -= dx;
+                        this.cropArea.height -= dy;
+                        break;
+                    case 'ne':
+                        this.cropArea.y += dy;
+                        this.cropArea.width += dx;
+                        this.cropArea.height -= dy;
+                        break;
+                    case 'sw':
+                        this.cropArea.x += dx;
+                        this.cropArea.width -= dx;
+                        this.cropArea.height += dy;
+                        break;
+                    case 'se':
+                        this.cropArea.width += dx;
+                        this.cropArea.height += dy;
+                        break;
+                    case 'n':
+                        this.cropArea.y += dy;
+                        this.cropArea.height -= dy;
+                        break;
+                    case 's':
+                        this.cropArea.height += dy;
+                        break;
+                    case 'w':
+                        this.cropArea.x += dx;
+                        this.cropArea.width -= dx;
+                        break;
+                    case 'e':
+                        this.cropArea.width += dx;
+                        break;
+                }
+
+                if (this.aspectRatio) {
+                    this.cropArea.height = this.cropArea.width / this.aspectRatio;
+                }
+
+                this.constrainCropArea();
+                this.updateCropBox();
+                this.updatePreview();
+            }
+
+            constrainCropArea() {
+                // Minimum size
+                if (this.cropArea.width < 50) this.cropArea.width = 50;
+                if (this.cropArea.height < 50) this.cropArea.height = 50;
+
+                // Bounds
+                if (this.cropArea.x < 0) this.cropArea.x = 0;
+                if (this.cropArea.y < 0) this.cropArea.y = 0;
+                if (this.cropArea.x + this.cropArea.width > this.canvas.width) {
+                    this.cropArea.x = this.canvas.width - this.cropArea.width;
+                }
+                if (this.cropArea.y + this.cropArea.height > this.canvas.height) {
+                    this.cropArea.y = this.canvas.height - this.cropArea.height;
+                }
+            }
+
+            updateCropBox() {
+                const cropBox = document.getElementById('cropBox');
+                const rect = this.canvas.getBoundingClientRect();
+
+                cropBox.style.display = 'block';
+                cropBox.style.left = rect.left + this.cropArea.x + 'px';
+                cropBox.style.top = rect.top + this.cropArea.y + 'px';
+                cropBox.style.width = this.cropArea.width + 'px';
+                cropBox.style.height = this.cropArea.height + 'px';
+            }
+
+            updatePreview() {
+                if (!this.image) return;
+
+                const size = 250;
+                this.preview.width = size;
+                this.preview.height = size;
+
+                const imageData = this.ctx.getImageData(
+                    this.cropArea.x,
+                    this.cropArea.y,
+                    this.cropArea.width,
+                    this.cropArea.height
+                );
+
+                const tempCanvas = document.createElement('canvas');
+                tempCanvas.width = this.cropArea.width;
+                tempCanvas.height = this.cropArea.height;
+                tempCanvas.getContext('2d').putImageData(imageData, 0, 0);
+
+                const scale = Math.min(size / this.cropArea.width, size / this.cropArea.height);
+                const width = this.cropArea.width * scale;
+                const height = this.cropArea.height * scale;
+
+                this.previewCtx.clearRect(0, 0, size, size);
+                this.previewCtx.drawImage(
+                    tempCanvas,
+                    (size - width) / 2,
+                    (size - height) / 2,
+                    width,
+                    height
+                );
+            }
+
+            setAspectRatio(ratio) {
+                if (ratio === 'free') {
+                    this.aspectRatio = null;
+                } else {
+                    const [w, h] = ratio.split(':').map(Number);
+                    this.aspectRatio = w / h;
+                    this.cropArea.height = this.cropArea.width / this.aspectRatio;
+                    this.constrainCropArea();
+                    this.updateCropBox();
+                    this.updatePreview();
+                }
+            }
+
+            crop() {
+                const imageData = this.ctx.getImageData(
+                    this.cropArea.x,
+                    this.cropArea.y,
+                    this.cropArea.width,
+                    this.cropArea.height
+                );
+
+                this.canvas.width = this.cropArea.width;
+                this.canvas.height = this.cropArea.height;
+                this.ctx.putImageData(imageData, 0, 0);
+
+                document.getElementById('cropBox').style.display = 'none';
+                document.getElementById('controls').style.display = 'none';
+                document.getElementById('cropBtn').style.display = 'none';
+                document.getElementById('downloadBtn').style.display = 'block';
+            }
+
+            download() {
+                const link = document.createElement('a');
+                link.download = 'cropped-image.png';
+                link.href = this.canvas.toDataURL();
+                link.click();
+            }
+
+            showEditor() {
+                document.getElementById('uploadArea').style.display = 'none';
+                document.getElementById('canvasContainer').classList.add('active');
+                document.getElementById('controls').style.display = 'block';
+            }
+
+            reset() {
+                location.reload();
+            }
+        }
+
+        const cropper = new ImageCropper();
+    </script>
+</body>
+</html>

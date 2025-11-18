@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>动态仪表盘 - Dashboard Gauge</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: #1a1a2e;
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+        .container {
+            max-width: 1200px;
+            width: 100%;
+        }
+        .title {
+            text-align: center;
+            font-size: 3rem;
+            font-weight: 700;
+            color: white;
+            margin-bottom: 50px;
+        }
+        .gauges-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 40px;
+        }
+        .gauge-card {
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 20px;
+            padding: 30px;
+            text-align: center;
+        }
+        .gauge-container {
+            position: relative;
+            width: 250px;
+            height: 200px;
+            margin: 0 auto 20px;
+        }
+        canvas {
+            display: block;
+        }
+        .gauge-value {
+            position: absolute;
+            bottom: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            font-size: 3rem;
+            font-weight: 700;
+            color: white;
+        }
+        .gauge-label {
+            color: rgba(255, 255, 255, 0.8);
+            font-size: 1.2rem;
+            font-weight: 600;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1 class="title">🚗 动态仪表盘</h1>
+        <div class="gauges-grid">
+            <div class="gauge-card">
+                <div class="gauge-container">
+                    <canvas id="gauge1" width="250" height="200"></canvas>
+                    <div class="gauge-value" id="value1">85</div>
+                </div>
+                <div class="gauge-label">速度 km/h</div>
+            </div>
+            <div class="gauge-card">
+                <div class="gauge-container">
+                    <canvas id="gauge2" width="250" height="200"></canvas>
+                    <div class="gauge-value" id="value2">6500</div>
+                </div>
+                <div class="gauge-label">转速 RPM</div>
+            </div>
+            <div class="gauge-card">
+                <div class="gauge-container">
+                    <canvas id="gauge3" width="250" height="200"></canvas>
+                    <div class="gauge-value" id="value3">75%</div>
+                </div>
+                <div class="gauge-label">燃油</div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        class Gauge {
+            constructor(canvasId, valueId, config) {
+                this.canvas = document.getElementById(canvasId);
+                this.ctx = this.canvas.getContext('2d');
+                this.valueEl = document.getElementById(valueId);
+                this.config = {
+                    min: 0,
+                    max: 100,
+                    startAngle: Math.PI * 0.75,
+                    endAngle: Math.PI * 2.25,
+                    ...config
+                };
+                this.value = 0;
+            }
+
+            draw() {
+                const { ctx, canvas, config } = this;
+                const centerX = canvas.width / 2;
+                const centerY = canvas.height - 40;
+                const radius = 100;
+
+                ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+                // 背景弧
+                ctx.beginPath();
+                ctx.arc(centerX, centerY, radius, config.startAngle, config.endAngle);
+                ctx.strokeStyle = 'rgba(255, 255, 255, 0.1)';
+                ctx.lineWidth = 20;
+                ctx.stroke();
+
+                // 进度弧
+                const progress = (this.value - config.min) / (config.max - config.min);
+                const currentAngle = config.startAngle + (config.endAngle - config.startAngle) * progress;
+
+                const gradient = ctx.createLinearGradient(0, 0, canvas.width, 0);
+                gradient.addColorStop(0, '#4facfe');
+                gradient.addColorStop(1, '#00f2fe');
+
+                ctx.beginPath();
+                ctx.arc(centerX, centerY, radius, config.startAngle, currentAngle);
+                ctx.strokeStyle = gradient;
+                ctx.lineWidth = 20;
+                ctx.lineCap = 'round';
+                ctx.stroke();
+
+                // 刻度线
+                for (let i = 0; i <= 10; i++) {
+                    const angle = config.startAngle + (config.endAngle - config.startAngle) * (i / 10);
+                    const x1 = centerX + Math.cos(angle) * (radius - 30);
+                    const y1 = centerY + Math.sin(angle) * (radius - 30);
+                    const x2 = centerX + Math.cos(angle) * (radius - 20);
+                    const y2 = centerY + Math.sin(angle) * (radius - 20);
+
+                    ctx.beginPath();
+                    ctx.moveTo(x1, y1);
+                    ctx.lineTo(x2, y2);
+                    ctx.strokeStyle = 'rgba(255, 255, 255, 0.5)';
+                    ctx.lineWidth = 2;
+                    ctx.stroke();
+                }
+
+                // 指针
+                ctx.save();
+                ctx.translate(centerX, centerY);
+                ctx.rotate(currentAngle);
+                ctx.beginPath();
+                ctx.moveTo(-10, 0);
+                ctx.lineTo(radius - 40, 0);
+                ctx.strokeStyle = '#fff';
+                ctx.lineWidth = 3;
+                ctx.stroke();
+                ctx.restore();
+            }
+
+            setValue(value) {
+                this.value = Math.max(this.config.min, Math.min(this.config.max, value));
+                this.draw();
+            }
+        }
+
+        const gauge1 = new Gauge('gauge1', 'value1', { min: 0, max: 200 });
+        const gauge2 = new Gauge('gauge2', 'value2', { min: 0, max: 8000 });
+        const gauge3 = new Gauge('gauge3', 'value3', { min: 0, max: 100 });
+
+        // 动画
+        let speed = 0;
+        let rpm = 0;
+        let fuel = 75;
+
+        function animate() {
+            speed = 50 + Math.sin(Date.now() / 1000) * 30;
+            rpm = 3000 + Math.sin(Date.now() / 800) * 2000;
+            fuel = 75 + Math.sin(Date.now() / 3000) * 10;
+
+            gauge1.setValue(speed);
+            gauge2.setValue(rpm);
+            gauge3.setValue(fuel);
+
+            document.getElementById('value1').textContent = Math.round(speed);
+            document.getElementById('value2').textContent = Math.round(rpm);
+            document.getElementById('value3').textContent = Math.round(fuel) + '%';
+
+            requestAnimationFrame(animate);
+        }
+
+        animate();
+    </script>
+</body>
+</html>

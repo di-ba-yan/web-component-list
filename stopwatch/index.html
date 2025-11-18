@@ -1,0 +1,582 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>计时器 - Stopwatch Component</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+
+        .container {
+            width: 100%;
+            max-width: 800px;
+        }
+
+        .stopwatch-wrapper {
+            background: rgba(255, 255, 255, 0.95);
+            border-radius: 20px;
+            padding: 40px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            backdrop-filter: blur(10px);
+        }
+
+        .title {
+            text-align: center;
+            color: #333;
+            margin-bottom: 10px;
+            font-size: clamp(1.5rem, 4vw, 2.5rem);
+            font-weight: 700;
+        }
+
+        .subtitle {
+            text-align: center;
+            color: #666;
+            margin-bottom: 40px;
+            font-size: clamp(0.9rem, 2vw, 1.1rem);
+        }
+
+        .display-container {
+            position: relative;
+            margin-bottom: 40px;
+        }
+
+        .time-display {
+            text-align: center;
+            font-size: clamp(3rem, 10vw, 5rem);
+            font-weight: 700;
+            color: #667eea;
+            font-variant-numeric: tabular-nums;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            padding: 20px;
+            text-shadow: 0 0 30px rgba(102, 126, 234, 0.3);
+        }
+
+        .milliseconds {
+            font-size: clamp(1.5rem, 5vw, 2.5rem);
+            opacity: 0.7;
+        }
+
+        .controls {
+            display: flex;
+            justify-content: center;
+            gap: 15px;
+            margin-bottom: 30px;
+            flex-wrap: wrap;
+        }
+
+        .btn {
+            padding: 15px 35px;
+            border: none;
+            border-radius: 50px;
+            font-size: 1.1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.2);
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            min-width: 120px;
+        }
+
+        .btn-start {
+            background: linear-gradient(135deg, #11998e 0%, #38ef7d 100%);
+            color: white;
+        }
+
+        .btn-start:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(17, 153, 142, 0.4);
+        }
+
+        .btn-pause {
+            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+            color: white;
+        }
+
+        .btn-pause:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(245, 87, 108, 0.4);
+        }
+
+        .btn-reset {
+            background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+            color: white;
+        }
+
+        .btn-reset:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(79, 172, 254, 0.4);
+        }
+
+        .btn-lap {
+            background: linear-gradient(135deg, #fa709a 0%, #fee140 100%);
+            color: white;
+        }
+
+        .btn-lap:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(250, 112, 154, 0.4);
+        }
+
+        .btn:active {
+            transform: translateY(0);
+        }
+
+        .btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .laps-container {
+            background: white;
+            border-radius: 15px;
+            padding: 20px;
+            max-height: 300px;
+            overflow-y: auto;
+            border: 2px solid #e0e0e0;
+        }
+
+        .laps-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 15px;
+            padding-bottom: 10px;
+            border-bottom: 2px solid #e0e0e0;
+        }
+
+        .laps-title {
+            font-size: 1.2rem;
+            font-weight: 700;
+            color: #333;
+        }
+
+        .clear-laps {
+            padding: 8px 16px;
+            background: #f0f0f0;
+            border: none;
+            border-radius: 20px;
+            cursor: pointer;
+            font-size: 0.9rem;
+            font-weight: 600;
+            color: #666;
+            transition: all 0.3s ease;
+        }
+
+        .clear-laps:hover {
+            background: #e0e0e0;
+        }
+
+        .lap-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 12px 15px;
+            margin-bottom: 8px;
+            background: linear-gradient(135deg, rgba(102, 126, 234, 0.1) 0%, rgba(118, 75, 162, 0.1) 100%);
+            border-radius: 10px;
+            transition: all 0.3s ease;
+            animation: slideIn 0.3s ease;
+        }
+
+        @keyframes slideIn {
+            from {
+                opacity: 0;
+                transform: translateX(-20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateX(0);
+            }
+        }
+
+        .lap-item:hover {
+            transform: translateX(5px);
+            box-shadow: 0 4px 12px rgba(102, 126, 234, 0.2);
+        }
+
+        .lap-number {
+            font-weight: 700;
+            color: #667eea;
+            font-size: 1.1rem;
+            min-width: 60px;
+        }
+
+        .lap-time {
+            font-weight: 600;
+            color: #333;
+            font-variant-numeric: tabular-nums;
+            font-size: 1.1rem;
+        }
+
+        .lap-diff {
+            font-size: 0.9rem;
+            color: #666;
+            font-variant-numeric: tabular-nums;
+        }
+
+        .lap-diff.faster {
+            color: #11998e;
+        }
+
+        .lap-diff.slower {
+            color: #f5576c;
+        }
+
+        .empty-state {
+            text-align: center;
+            color: #999;
+            padding: 40px 20px;
+            font-size: 1rem;
+        }
+
+        .stats {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 15px;
+            margin-bottom: 30px;
+        }
+
+        .stat-card {
+            background: white;
+            padding: 20px;
+            border-radius: 15px;
+            text-align: center;
+            border: 2px solid #e0e0e0;
+            transition: all 0.3s ease;
+        }
+
+        .stat-card:hover {
+            border-color: #667eea;
+            transform: translateY(-2px);
+        }
+
+        .stat-label {
+            font-size: 0.9rem;
+            color: #666;
+            margin-bottom: 8px;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .stat-value {
+            font-size: 1.5rem;
+            font-weight: 700;
+            color: #667eea;
+            font-variant-numeric: tabular-nums;
+        }
+
+        .laps-container::-webkit-scrollbar {
+            width: 8px;
+        }
+
+        .laps-container::-webkit-scrollbar-track {
+            background: #f0f0f0;
+            border-radius: 10px;
+        }
+
+        .laps-container::-webkit-scrollbar-thumb {
+            background: #667eea;
+            border-radius: 10px;
+        }
+
+        .laps-container::-webkit-scrollbar-thumb:hover {
+            background: #764ba2;
+        }
+
+        @media (max-width: 600px) {
+            .stopwatch-wrapper {
+                padding: 20px;
+            }
+
+            .btn {
+                padding: 12px 25px;
+                font-size: 1rem;
+                min-width: 100px;
+            }
+
+            .stats {
+                grid-template-columns: 1fr 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="stopwatch-wrapper">
+            <h1 class="title">精密计时器</h1>
+            <p class="subtitle" id="subtitle">适用于任务计时、运动记录、通话时长</p>
+
+            <!-- 时间显示 -->
+            <div class="display-container">
+                <div class="time-display">
+                    <span id="display">00:00:00</span><span class="milliseconds" id="milliseconds">.000</span>
+                </div>
+            </div>
+
+            <!-- 控制按钮 -->
+            <div class="controls">
+                <button class="btn btn-start" id="startBtn">开始</button>
+                <button class="btn btn-pause" id="pauseBtn" disabled>暂停</button>
+                <button class="btn btn-lap" id="lapBtn" disabled>记圈</button>
+                <button class="btn btn-reset" id="resetBtn">重置</button>
+            </div>
+
+            <!-- 统计信息 -->
+            <div class="stats">
+                <div class="stat-card">
+                    <div class="stat-label">总圈数</div>
+                    <div class="stat-value" id="totalLaps">0</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-label">最快圈</div>
+                    <div class="stat-value" id="fastestLap">--:--:--</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-label">最慢圈</div>
+                    <div class="stat-value" id="slowestLap">--:--:--</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-label">平均圈速</div>
+                    <div class="stat-value" id="averageLap">--:--:--</div>
+                </div>
+            </div>
+
+            <!-- 圈数记录 -->
+            <div class="laps-container">
+                <div class="laps-header">
+                    <div class="laps-title">圈数记录</div>
+                    <button class="clear-laps" id="clearLapsBtn">清除记录</button>
+                </div>
+                <div id="lapsList">
+                    <div class="empty-state">暂无记录，点击"记圈"按钮开始记录</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        class Stopwatch {
+            constructor() {
+                this.startTime = 0;
+                this.elapsedTime = 0;
+                this.isRunning = false;
+                this.intervalId = null;
+                this.laps = [];
+                this.lastLapTime = 0;
+
+                this.elements = {
+                    display: document.getElementById('display'),
+                    milliseconds: document.getElementById('milliseconds'),
+                    startBtn: document.getElementById('startBtn'),
+                    pauseBtn: document.getElementById('pauseBtn'),
+                    lapBtn: document.getElementById('lapBtn'),
+                    resetBtn: document.getElementById('resetBtn'),
+                    lapsList: document.getElementById('lapsList'),
+                    clearLapsBtn: document.getElementById('clearLapsBtn'),
+                    totalLaps: document.getElementById('totalLaps'),
+                    fastestLap: document.getElementById('fastestLap'),
+                    slowestLap: document.getElementById('slowestLap'),
+                    averageLap: document.getElementById('averageLap'),
+                    subtitle: document.getElementById('subtitle')
+                };
+
+                this.initEventListeners();
+            }
+
+            initEventListeners() {
+                this.elements.startBtn.addEventListener('click', () => this.start());
+                this.elements.pauseBtn.addEventListener('click', () => this.pause());
+                this.elements.lapBtn.addEventListener('click', () => this.recordLap());
+                this.elements.resetBtn.addEventListener('click', () => this.reset());
+                this.elements.clearLapsBtn.addEventListener('click', () => this.clearLaps());
+            }
+
+            start() {
+                if (this.isRunning) return;
+
+                this.startTime = Date.now() - this.elapsedTime;
+                this.isRunning = true;
+
+                this.elements.startBtn.disabled = true;
+                this.elements.pauseBtn.disabled = false;
+                this.elements.lapBtn.disabled = false;
+                this.elements.startBtn.textContent = '继续';
+                this.elements.subtitle.textContent = '计时进行中...';
+
+                this.intervalId = setInterval(() => {
+                    this.update();
+                }, 10);
+            }
+
+            pause() {
+                if (!this.isRunning) return;
+
+                this.isRunning = false;
+                clearInterval(this.intervalId);
+
+                this.elements.startBtn.disabled = false;
+                this.elements.pauseBtn.disabled = true;
+                this.elements.lapBtn.disabled = true;
+                this.elements.subtitle.textContent = '已暂停';
+            }
+
+            reset() {
+                this.isRunning = false;
+                clearInterval(this.intervalId);
+                this.startTime = 0;
+                this.elapsedTime = 0;
+                this.lastLapTime = 0;
+
+                this.updateDisplay(0);
+
+                this.elements.startBtn.disabled = false;
+                this.elements.pauseBtn.disabled = true;
+                this.elements.lapBtn.disabled = true;
+                this.elements.startBtn.textContent = '开始';
+                this.elements.subtitle.textContent = '已重置，准备就绪';
+            }
+
+            update() {
+                this.elapsedTime = Date.now() - this.startTime;
+                this.updateDisplay(this.elapsedTime);
+            }
+
+            updateDisplay(time) {
+                const hours = Math.floor(time / 3600000);
+                const minutes = Math.floor((time % 3600000) / 60000);
+                const seconds = Math.floor((time % 60000) / 1000);
+                const milliseconds = Math.floor((time % 1000));
+
+                this.elements.display.textContent =
+                    `${String(hours).padStart(2, '0')}:${String(minutes).padStart(2, '0')}:${String(seconds).padStart(2, '0')}`;
+                this.elements.milliseconds.textContent = `.${String(milliseconds).padStart(3, '0')}`;
+            }
+
+            recordLap() {
+                const currentTime = this.elapsedTime;
+                const lapTime = currentTime - this.lastLapTime;
+
+                this.laps.unshift({
+                    number: this.laps.length + 1,
+                    totalTime: currentTime,
+                    lapTime: lapTime
+                });
+
+                this.lastLapTime = currentTime;
+                this.renderLaps();
+                this.updateStats();
+            }
+
+            renderLaps() {
+                if (this.laps.length === 0) {
+                    this.elements.lapsList.innerHTML = '<div class="empty-state">暂无记录，点击"记圈"按钮开始记录</div>';
+                    return;
+                }
+
+                let html = '';
+                const lapTimes = this.laps.map(lap => lap.lapTime);
+                const avgLapTime = lapTimes.reduce((a, b) => a + b, 0) / lapTimes.length;
+
+                this.laps.forEach((lap, index) => {
+                    const diff = lap.lapTime - avgLapTime;
+                    const diffClass = diff < 0 ? 'faster' : diff > 0 ? 'slower' : '';
+                    const diffText = diff !== 0 ? `${diff > 0 ? '+' : ''}${this.formatTime(Math.abs(diff))}` : '平均';
+
+                    html += `
+                        <div class="lap-item">
+                            <span class="lap-number">圈 ${lap.number}</span>
+                            <span class="lap-time">${this.formatTime(lap.lapTime)}</span>
+                            <span class="lap-diff ${diffClass}">${diffText}</span>
+                        </div>
+                    `;
+                });
+
+                this.elements.lapsList.innerHTML = html;
+            }
+
+            updateStats() {
+                this.elements.totalLaps.textContent = this.laps.length;
+
+                if (this.laps.length === 0) {
+                    this.elements.fastestLap.textContent = '--:--:--';
+                    this.elements.slowestLap.textContent = '--:--:--';
+                    this.elements.averageLap.textContent = '--:--:--';
+                    return;
+                }
+
+                const lapTimes = this.laps.map(lap => lap.lapTime);
+                const fastest = Math.min(...lapTimes);
+                const slowest = Math.max(...lapTimes);
+                const average = lapTimes.reduce((a, b) => a + b, 0) / lapTimes.length;
+
+                this.elements.fastestLap.textContent = this.formatTime(fastest);
+                this.elements.slowestLap.textContent = this.formatTime(slowest);
+                this.elements.averageLap.textContent = this.formatTime(average);
+            }
+
+            clearLaps() {
+                if (this.laps.length === 0) return;
+
+                if (confirm('确定要清除所有圈数记录吗？')) {
+                    this.laps = [];
+                    this.lastLapTime = 0;
+                    this.renderLaps();
+                    this.updateStats();
+                }
+            }
+
+            formatTime(time) {
+                const hours = Math.floor(time / 3600000);
+                const minutes = Math.floor((time % 3600000) / 60000);
+                const seconds = Math.floor((time % 60000) / 1000);
+                const milliseconds = Math.floor((time % 1000) / 10);
+
+                if (hours > 0) {
+                    return `${String(hours).padStart(2, '0')}:${String(minutes).padStart(2, '0')}:${String(seconds).padStart(2, '0')}.${String(milliseconds).padStart(2, '0')}`;
+                }
+                return `${String(minutes).padStart(2, '0')}:${String(seconds).padStart(2, '0')}.${String(milliseconds).padStart(2, '0')}`;
+            }
+        }
+
+        // 初始化计时器
+        const stopwatch = new Stopwatch();
+
+        // 键盘快捷键
+        document.addEventListener('keydown', (e) => {
+            if (e.code === 'Space') {
+                e.preventDefault();
+                if (!stopwatch.isRunning) {
+                    stopwatch.start();
+                } else {
+                    stopwatch.pause();
+                }
+            } else if (e.code === 'KeyL' && stopwatch.isRunning) {
+                e.preventDefault();
+                stopwatch.recordLap();
+            } else if (e.code === 'KeyR' && !stopwatch.isRunning) {
+                e.preventDefault();
+                stopwatch.reset();
+            }
+        });
+    </script>
+</body>
+</html>

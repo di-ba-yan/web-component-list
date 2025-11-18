@@ -1,0 +1,503 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>幸运转盘 - Lucky Wheel</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+            background: linear-gradient(135deg, #FFD700 0%, #FF8C00 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+
+        .container {
+            width: 100%;
+            max-width: 800px;
+        }
+
+        .wheel-wrapper {
+            background: white;
+            border-radius: 20px;
+            padding: 40px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+        }
+
+        .title {
+            text-align: center;
+            color: #DC143C;
+            margin-bottom: 10px;
+            font-size: clamp(1.8rem, 5vw, 2.5rem);
+            font-weight: 700;
+            text-shadow: 2px 2px 4px rgba(220, 20, 60, 0.3);
+        }
+
+        .subtitle {
+            text-align: center;
+            color: #FF8C00;
+            margin-bottom: 30px;
+            font-size: clamp(0.9rem, 2vw, 1.1rem);
+            font-weight: 600;
+        }
+
+        .wheel-container {
+            position: relative;
+            width: min(400px, 90vw);
+            height: min(400px, 90vw);
+            margin: 0 auto 30px;
+        }
+
+        .wheel {
+            width: 100%;
+            height: 100%;
+            border-radius: 50%;
+            position: relative;
+            overflow: hidden;
+            box-shadow: 0 0 0 15px #FFD700,
+                        0 0 0 20px #DC143C,
+                        0 10px 30px rgba(0, 0, 0, 0.3);
+            transition: transform 4s cubic-bezier(0.25, 0.1, 0.25, 1);
+        }
+
+        .wheel-segment {
+            position: absolute;
+            width: 50%;
+            height: 50%;
+            transform-origin: 100% 100%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+
+        .segment-text {
+            position: absolute;
+            width: 80%;
+            text-align: center;
+            font-weight: 700;
+            color: white;
+            text-shadow: 1px 1px 3px rgba(0, 0, 0, 0.5);
+            font-size: clamp(0.8rem, 2vw, 1rem);
+            transform: rotate(-22.5deg);
+            left: 25%;
+            top: 30%;
+        }
+
+        .center-circle {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            width: 80px;
+            height: 80px;
+            background: linear-gradient(135deg, #FFD700 0%, #FFA500 100%);
+            border-radius: 50%;
+            border: 5px solid #DC143C;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 2rem;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            z-index: 10;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.3);
+        }
+
+        .center-circle:hover {
+            transform: translate(-50%, -50%) scale(1.1);
+            box-shadow: 0 6px 20px rgba(220, 20, 60, 0.4);
+        }
+
+        .center-circle:active {
+            transform: translate(-50%, -50%) scale(0.95);
+        }
+
+        .center-circle.spinning {
+            pointer-events: none;
+            animation: pulse 0.5s infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { transform: translate(-50%, -50%) scale(1); }
+            50% { transform: translate(-50%, -50%) scale(1.1); }
+        }
+
+        .pointer {
+            position: absolute;
+            top: -10px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 0;
+            height: 0;
+            border-left: 20px solid transparent;
+            border-right: 20px solid transparent;
+            border-top: 40px solid #DC143C;
+            filter: drop-shadow(0 4px 8px rgba(0, 0, 0, 0.3));
+            z-index: 5;
+        }
+
+        .result-modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.7);
+            z-index: 1000;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .result-modal.show {
+            display: flex;
+        }
+
+        .result-content {
+            background: white;
+            border-radius: 20px;
+            padding: 40px;
+            max-width: 400px;
+            width: 90%;
+            text-align: center;
+            animation: modalAppear 0.5s ease;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.5);
+        }
+
+        @keyframes modalAppear {
+            from {
+                opacity: 0;
+                transform: scale(0.5) rotate(-180deg);
+            }
+            to {
+                opacity: 1;
+                transform: scale(1) rotate(0deg);
+            }
+        }
+
+        .congrats {
+            font-size: 3rem;
+            margin-bottom: 20px;
+        }
+
+        .prize-name {
+            font-size: 2rem;
+            font-weight: 700;
+            color: #DC143C;
+            margin-bottom: 10px;
+        }
+
+        .prize-desc {
+            color: #666;
+            margin-bottom: 30px;
+        }
+
+        .close-btn {
+            padding: 15px 40px;
+            background: linear-gradient(135deg, #FFD700 0%, #FFA500 100%);
+            color: white;
+            border: none;
+            border-radius: 50px;
+            font-size: 1.1rem;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .close-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(255, 140, 0, 0.4);
+        }
+
+        .history {
+            background: #FFF8DC;
+            border-radius: 15px;
+            padding: 20px;
+            margin-top: 30px;
+        }
+
+        .history-title {
+            font-size: 1.2rem;
+            font-weight: 700;
+            color: #DC143C;
+            margin-bottom: 15px;
+            text-align: center;
+        }
+
+        .history-list {
+            max-height: 200px;
+            overflow-y: auto;
+        }
+
+        .history-item {
+            background: white;
+            padding: 12px;
+            margin-bottom: 8px;
+            border-radius: 8px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+        }
+
+        .history-prize {
+            font-weight: 600;
+            color: #DC143C;
+        }
+
+        .history-time {
+            font-size: 0.85rem;
+            color: #999;
+        }
+
+        .empty-history {
+            text-align: center;
+            color: #999;
+            padding: 20px;
+        }
+
+        .stats {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 15px;
+            margin-bottom: 30px;
+        }
+
+        .stat-card {
+            background: linear-gradient(135deg, #FFD700 0%, #FFA500 100%);
+            padding: 20px;
+            border-radius: 12px;
+            text-align: center;
+            color: white;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+        }
+
+        .stat-label {
+            font-size: 0.85rem;
+            margin-bottom: 8px;
+            opacity: 0.9;
+        }
+
+        .stat-value {
+            font-size: 1.8rem;
+            font-weight: 700;
+        }
+
+        @media (max-width: 768px) {
+            .wheel-wrapper {
+                padding: 20px;
+            }
+
+            .stats {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="wheel-wrapper">
+            <h1 class="title">🎊 幸运大转盘 🎊</h1>
+            <p class="subtitle">转动转盘，赢取大奖！</p>
+
+            <!-- Stats -->
+            <div class="stats">
+                <div class="stat-card">
+                    <div class="stat-label">抽奖次数</div>
+                    <div class="stat-value" id="totalSpins">0</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-label">中奖次数</div>
+                    <div class="stat-value" id="winCount">0</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-label">中奖率</div>
+                    <div class="stat-value" id="winRate">0%</div>
+                </div>
+            </div>
+
+            <!-- Wheel -->
+            <div class="wheel-container">
+                <div class="pointer"></div>
+                <div class="wheel" id="wheel"></div>
+                <div class="center-circle" id="spinBtn">
+                    <span>GO</span>
+                </div>
+            </div>
+
+            <!-- History -->
+            <div class="history">
+                <div class="history-title">🏆 中奖记录</div>
+                <div class="history-list" id="historyList">
+                    <div class="empty-history">暂无记录，快来抽奖吧！</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Result Modal -->
+    <div class="result-modal" id="resultModal">
+        <div class="result-content">
+            <div class="congrats">🎉</div>
+            <div class="prize-name" id="prizeName"></div>
+            <div class="prize-desc" id="prizeDesc"></div>
+            <button class="close-btn" id="closeModal">确定</button>
+        </div>
+    </div>
+
+    <script>
+        class LuckyWheel {
+            constructor() {
+                this.prizes = [
+                    { name: '一等奖', desc: 'iPhone 15 Pro', color: '#DC143C' },
+                    { name: '谢谢参与', desc: '下次再来', color: '#FFA500' },
+                    { name: '三等奖', desc: '50元话费', color: '#FF6347' },
+                    { name: '谢谢参与', desc: '下次再来', color: '#FFD700' },
+                    { name: '二等奖', desc: 'AirPods Pro', color: '#FF4500' },
+                    { name: '谢谢参与', desc: '下次再来', color: '#FFA500' },
+                    { name: '四等奖', desc: '10元优惠券', color: '#FF8C00' },
+                    { name: '谢谢参与', desc: '下次再来', color: '#FFD700' }
+                ];
+
+                this.isSpinning = false;
+                this.currentRotation = 0;
+                this.history = [];
+                this.stats = {
+                    total: 0,
+                    wins: 0
+                };
+
+                this.initWheel();
+                this.initEventListeners();
+            }
+
+            initWheel() {
+                const wheel = document.getElementById('wheel');
+                const segmentAngle = 360 / this.prizes.length;
+
+                this.prizes.forEach((prize, index) => {
+                    const segment = document.createElement('div');
+                    segment.className = 'wheel-segment';
+                    segment.style.background = prize.color;
+                    segment.style.transform = `rotate(${index * segmentAngle}deg) skewY(${-90 + segmentAngle}deg)`;
+
+                    const text = document.createElement('div');
+                    text.className = 'segment-text';
+                    text.textContent = prize.name;
+                    segment.appendChild(text);
+
+                    wheel.appendChild(segment);
+                });
+            }
+
+            initEventListeners() {
+                document.getElementById('spinBtn').addEventListener('click', () => this.spin());
+                document.getElementById('closeModal').addEventListener('click', () => this.closeModal());
+            }
+
+            spin() {
+                if (this.isSpinning) return;
+
+                this.isSpinning = true;
+                document.getElementById('spinBtn').classList.add('spinning');
+
+                const prizeIndex = Math.floor(Math.random() * this.prizes.length);
+                const segmentAngle = 360 / this.prizes.length;
+                const targetRotation = 360 * 5 + (prizeIndex * segmentAngle) + (segmentAngle / 2);
+                const finalRotation = this.currentRotation + targetRotation;
+
+                const wheel = document.getElementById('wheel');
+                wheel.style.transform = `rotate(${finalRotation}deg)`;
+                this.currentRotation = finalRotation % 360;
+
+                setTimeout(() => {
+                    this.showResult(prizeIndex);
+                    this.isSpinning = false;
+                    document.getElementById('spinBtn').classList.remove('spinning');
+                }, 4000);
+            }
+
+            showResult(prizeIndex) {
+                const prize = this.prizes[prizeIndex];
+
+                document.getElementById('prizeName').textContent = prize.name;
+                document.getElementById('prizeDesc').textContent = prize.desc;
+                document.getElementById('resultModal').classList.add('show');
+
+                // Update stats
+                this.stats.total++;
+                if (prize.name !== '谢谢参与') {
+                    this.stats.wins++;
+                }
+                this.updateStats();
+
+                // Add to history
+                this.addToHistory(prize);
+            }
+
+            closeModal() {
+                document.getElementById('resultModal').classList.remove('show');
+            }
+
+            addToHistory(prize) {
+                const now = new Date();
+                const timeStr = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+
+                this.history.unshift({
+                    prize: prize.name,
+                    time: timeStr
+                });
+
+                if (this.history.length > 10) {
+                    this.history.pop();
+                }
+
+                this.updateHistory();
+            }
+
+            updateHistory() {
+                const list = document.getElementById('historyList');
+
+                if (this.history.length === 0) {
+                    list.innerHTML = '<div class="empty-history">暂无记录，快来抽奖吧！</div>';
+                    return;
+                }
+
+                list.innerHTML = '';
+                this.history.forEach(item => {
+                    const div = document.createElement('div');
+                    div.className = 'history-item';
+                    div.innerHTML = `
+                        <span class="history-prize">${item.prize}</span>
+                        <span class="history-time">${item.time}</span>
+                    `;
+                    list.appendChild(div);
+                });
+            }
+
+            updateStats() {
+                document.getElementById('totalSpins').textContent = this.stats.total;
+                document.getElementById('winCount').textContent = this.stats.wins;
+
+                const winRate = this.stats.total > 0
+                    ? Math.round((this.stats.wins / this.stats.total) * 100)
+                    : 0;
+                document.getElementById('winRate').textContent = winRate + '%';
+            }
+        }
+
+        // Initialize
+        const luckyWheel = new LuckyWheel();
+    </script>
+</body>
+</html>

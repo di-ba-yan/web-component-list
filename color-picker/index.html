@@ -1,0 +1,792 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>颜色选择器 - Color Picker</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .container {
+            width: 100%;
+            max-width: 900px;
+        }
+
+        .card {
+            background: white;
+            border-radius: 20px;
+            padding: 40px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 30px;
+        }
+
+        .title {
+            font-size: 2rem;
+            font-weight: 700;
+            color: #2c3e50;
+            margin-bottom: 10px;
+        }
+
+        .subtitle {
+            color: #7f8c8d;
+            font-size: 1rem;
+        }
+
+        .layout {
+            display: grid;
+            grid-template-columns: 1fr 300px;
+            gap: 30px;
+        }
+
+        .main-panel {
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+
+        .color-canvas {
+            width: 100%;
+            aspect-ratio: 1.5;
+            border-radius: 12px;
+            position: relative;
+            cursor: crosshair;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+        }
+
+        .hue-slider-container {
+            width: 100%;
+            height: 30px;
+            border-radius: 8px;
+            position: relative;
+            cursor: pointer;
+            background: linear-gradient(to right,
+                #ff0000 0%,
+                #ffff00 17%,
+                #00ff00 33%,
+                #00ffff 50%,
+                #0000ff 67%,
+                #ff00ff 83%,
+                #ff0000 100%
+            );
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+        }
+
+        .hue-picker {
+            position: absolute;
+            width: 20px;
+            height: 36px;
+            background: white;
+            border: 3px solid #333;
+            border-radius: 4px;
+            top: -3px;
+            margin-left: -10px;
+            pointer-events: none;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
+        }
+
+        .alpha-slider-container {
+            width: 100%;
+            height: 30px;
+            border-radius: 8px;
+            position: relative;
+            cursor: pointer;
+            background:
+                repeating-conic-gradient(#ccc 0% 25%, white 0% 50%)
+                50% / 20px 20px;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+        }
+
+        .alpha-gradient {
+            width: 100%;
+            height: 100%;
+            border-radius: 8px;
+        }
+
+        .alpha-picker {
+            position: absolute;
+            width: 20px;
+            height: 36px;
+            background: white;
+            border: 3px solid #333;
+            border-radius: 4px;
+            top: -3px;
+            margin-left: -10px;
+            pointer-events: none;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
+        }
+
+        .sidebar {
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+
+        .preview-section {
+            background: #f8f9fa;
+            padding: 20px;
+            border-radius: 12px;
+        }
+
+        .section-title {
+            font-size: 0.9rem;
+            font-weight: 700;
+            color: #2c3e50;
+            margin-bottom: 12px;
+        }
+
+        .color-preview {
+            width: 100%;
+            height: 120px;
+            border-radius: 10px;
+            border: 3px solid #e0e0e0;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+            background:
+                repeating-conic-gradient(#ccc 0% 25%, white 0% 50%)
+                50% / 20px 20px;
+        }
+
+        .color-preview-inner {
+            width: 100%;
+            height: 100%;
+            border-radius: 8px;
+        }
+
+        .inputs-section {
+            background: #f8f9fa;
+            padding: 20px;
+            border-radius: 12px;
+        }
+
+        .input-group {
+            margin-bottom: 15px;
+        }
+
+        .input-group:last-child {
+            margin-bottom: 0;
+        }
+
+        .input-label {
+            display: block;
+            font-size: 0.85rem;
+            font-weight: 600;
+            color: #7f8c8d;
+            margin-bottom: 6px;
+        }
+
+        .input-wrapper {
+            display: flex;
+            gap: 8px;
+        }
+
+        .color-input {
+            flex: 1;
+            padding: 10px 12px;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            font-size: 0.95rem;
+            font-family: 'Courier New', monospace;
+            outline: none;
+            transition: all 0.3s ease;
+        }
+
+        .color-input:focus {
+            border-color: #667eea;
+            box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+        }
+
+        .rgb-inputs {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 8px;
+        }
+
+        .rgb-input {
+            text-align: center;
+        }
+
+        .copy-btn {
+            padding: 10px 16px;
+            background: #667eea;
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .copy-btn:hover {
+            background: #5568d3;
+            transform: translateY(-2px);
+        }
+
+        .copy-btn:active {
+            transform: translateY(0);
+        }
+
+        .presets-section {
+            background: #f8f9fa;
+            padding: 20px;
+            border-radius: 12px;
+        }
+
+        .preset-colors {
+            display: grid;
+            grid-template-columns: repeat(5, 1fr);
+            gap: 10px;
+        }
+
+        .preset-color {
+            aspect-ratio: 1;
+            border-radius: 8px;
+            cursor: pointer;
+            border: 3px solid transparent;
+            transition: all 0.2s ease;
+            box-shadow: 0 2px 6px rgba(0, 0, 0, 0.1);
+        }
+
+        .preset-color:hover {
+            transform: scale(1.1);
+            border-color: #667eea;
+        }
+
+        .recent-section {
+            background: #f8f9fa;
+            padding: 20px;
+            border-radius: 12px;
+        }
+
+        .recent-colors {
+            display: grid;
+            grid-template-columns: repeat(5, 1fr);
+            gap: 10px;
+        }
+
+        .recent-color {
+            aspect-ratio: 1;
+            border-radius: 8px;
+            cursor: pointer;
+            border: 2px solid #e0e0e0;
+            transition: all 0.2s ease;
+        }
+
+        .recent-color:hover {
+            transform: scale(1.1);
+            border-color: #667eea;
+        }
+
+        .action-buttons {
+            display: flex;
+            gap: 10px;
+        }
+
+        .btn {
+            flex: 1;
+            padding: 12px;
+            border: none;
+            border-radius: 8px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(102, 126, 234, 0.4);
+        }
+
+        .btn-secondary {
+            background: #f8f9fa;
+            color: #7f8c8d;
+        }
+
+        .btn-secondary:hover {
+            background: #e9ecef;
+        }
+
+        @media (max-width: 768px) {
+            .layout {
+                grid-template-columns: 1fr;
+            }
+
+            .preset-colors,
+            .recent-colors {
+                grid-template-columns: repeat(6, 1fr);
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="card">
+            <div class="header">
+                <h1 class="title">🎨 颜色选择器</h1>
+                <p class="subtitle">专业的颜色选择和管理工具</p>
+            </div>
+
+            <div class="layout">
+                <!-- Main Panel -->
+                <div class="main-panel">
+                    <!-- Color Canvas -->
+                    <canvas class="color-canvas" id="colorCanvas" width="500" height="333"></canvas>
+
+                    <!-- Hue Slider -->
+                    <div class="hue-slider-container" id="hueSlider">
+                        <div class="hue-picker" id="huePicker"></div>
+                    </div>
+
+                    <!-- Alpha Slider -->
+                    <div class="alpha-slider-container" id="alphaSlider">
+                        <div class="alpha-gradient" id="alphaGradient"></div>
+                        <div class="alpha-picker" id="alphaPicker"></div>
+                    </div>
+                </div>
+
+                <!-- Sidebar -->
+                <div class="sidebar">
+                    <!-- Preview -->
+                    <div class="preview-section">
+                        <div class="section-title">颜色预览</div>
+                        <div class="color-preview">
+                            <div class="color-preview-inner" id="colorPreview"></div>
+                        </div>
+                    </div>
+
+                    <!-- Inputs -->
+                    <div class="inputs-section">
+                        <div class="section-title">颜色值</div>
+
+                        <div class="input-group">
+                            <label class="input-label">HEX</label>
+                            <div class="input-wrapper">
+                                <input type="text" class="color-input" id="hexInput" placeholder="#000000">
+                                <button class="copy-btn" onclick="copyColor('hex')">复制</button>
+                            </div>
+                        </div>
+
+                        <div class="input-group">
+                            <label class="input-label">RGB</label>
+                            <div class="rgb-inputs">
+                                <input type="number" class="color-input rgb-input" id="rInput" min="0" max="255" placeholder="R">
+                                <input type="number" class="color-input rgb-input" id="gInput" min="0" max="255" placeholder="G">
+                                <input type="number" class="color-input rgb-input" id="bInput" min="0" max="255" placeholder="B">
+                            </div>
+                        </div>
+
+                        <div class="input-group">
+                            <label class="input-label">HSL</label>
+                            <div class="input-wrapper">
+                                <input type="text" class="color-input" id="hslInput" readonly>
+                                <button class="copy-btn" onclick="copyColor('hsl')">复制</button>
+                            </div>
+                        </div>
+
+                        <div class="input-group">
+                            <label class="input-label">RGBA</label>
+                            <div class="input-wrapper">
+                                <input type="text" class="color-input" id="rgbaInput" readonly>
+                                <button class="copy-btn" onclick="copyColor('rgba')">复制</button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Preset Colors -->
+                    <div class="presets-section">
+                        <div class="section-title">预设颜色</div>
+                        <div class="preset-colors" id="presetColors"></div>
+                    </div>
+
+                    <!-- Recent Colors -->
+                    <div class="recent-section">
+                        <div class="section-title">最近使用</div>
+                        <div class="recent-colors" id="recentColors"></div>
+                    </div>
+
+                    <!-- Actions -->
+                    <div class="action-buttons">
+                        <button class="btn btn-primary" id="addColorBtn">保存颜色</button>
+                        <button class="btn btn-secondary" id="clearBtn">清除历史</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        class ColorPicker {
+            constructor() {
+                this.canvas = document.getElementById('colorCanvas');
+                this.ctx = this.canvas.getContext('2d');
+
+                this.hue = 0;
+                this.saturation = 100;
+                this.lightness = 50;
+                this.alpha = 1;
+
+                this.presetColors = [
+                    '#FF6B6B', '#4ECDC4', '#45B7D1', '#FFA07A', '#98D8C8',
+                    '#F7DC6F', '#BB8FCE', '#85C1E2', '#F8B88B', '#FAD7A0',
+                    '#E74C3C', '#3498DB', '#2ECC71', '#F39C12', '#9B59B6',
+                    '#1ABC9C', '#34495E', '#E67E22', '#95A5A6', '#D35400'
+                ];
+
+                this.recentColors = this.loadRecentColors();
+
+                this.init();
+                this.render();
+                this.updateColor();
+            }
+
+            init() {
+                // Color canvas
+                this.canvas.addEventListener('mousedown', (e) => {
+                    this.pickColor(e);
+                    this.canvas.addEventListener('mousemove', this.pickColor.bind(this));
+                });
+
+                document.addEventListener('mouseup', () => {
+                    this.canvas.removeEventListener('mousemove', this.pickColor.bind(this));
+                });
+
+                // Hue slider
+                const hueSlider = document.getElementById('hueSlider');
+                hueSlider.addEventListener('mousedown', (e) => {
+                    this.pickHue(e);
+                    document.addEventListener('mousemove', this.pickHue.bind(this));
+                });
+
+                // Alpha slider
+                const alphaSlider = document.getElementById('alphaSlider');
+                alphaSlider.addEventListener('mousedown', (e) => {
+                    this.pickAlpha(e);
+                    document.addEventListener('mousemove', this.pickAlpha.bind(this));
+                });
+
+                document.addEventListener('mouseup', () => {
+                    document.removeEventListener('mousemove', this.pickHue.bind(this));
+                    document.removeEventListener('mousemove', this.pickAlpha.bind(this));
+                });
+
+                // Input events
+                document.getElementById('hexInput').addEventListener('input', (e) => {
+                    this.setColorFromHex(e.target.value);
+                });
+
+                ['rInput', 'gInput', 'bInput'].forEach(id => {
+                    document.getElementById(id).addEventListener('input', () => {
+                        this.setColorFromRGB();
+                    });
+                });
+
+                // Preset colors
+                this.renderPresetColors();
+                this.renderRecentColors();
+
+                // Actions
+                document.getElementById('addColorBtn').addEventListener('click', () => {
+                    this.addToRecent();
+                });
+
+                document.getElementById('clearBtn').addEventListener('click', () => {
+                    this.clearRecent();
+                });
+            }
+
+            render() {
+                // Draw color canvas
+                const width = this.canvas.width;
+                const height = this.canvas.height;
+
+                // Base color from hue
+                const baseColor = this.hslToRgb(this.hue, 100, 50);
+
+                // Horizontal gradient (white to base color)
+                const horizGrad = this.ctx.createLinearGradient(0, 0, width, 0);
+                horizGrad.addColorStop(0, 'white');
+                horizGrad.addColorStop(1, `rgb(${baseColor.r}, ${baseColor.g}, ${baseColor.b})`);
+
+                this.ctx.fillStyle = horizGrad;
+                this.ctx.fillRect(0, 0, width, height);
+
+                // Vertical gradient (transparent to black)
+                const vertGrad = this.ctx.createLinearGradient(0, 0, 0, height);
+                vertGrad.addColorStop(0, 'rgba(0, 0, 0, 0)');
+                vertGrad.addColorStop(1, 'rgba(0, 0, 0, 1)');
+
+                this.ctx.fillStyle = vertGrad;
+                this.ctx.fillRect(0, 0, width, height);
+
+                // Update alpha gradient
+                const rgb = this.getCurrentRGB();
+                const alphaGradient = document.getElementById('alphaGradient');
+                alphaGradient.style.background = `linear-gradient(to right, transparent, rgb(${rgb.r}, ${rgb.g}, ${rgb.b}))`;
+            }
+
+            pickColor(e) {
+                const rect = this.canvas.getBoundingClientRect();
+                const x = Math.max(0, Math.min(e.clientX - rect.left, this.canvas.width));
+                const y = Math.max(0, Math.min(e.clientY - rect.top, this.canvas.height));
+
+                this.saturation = (x / this.canvas.width) * 100;
+                this.lightness = 100 - (y / this.canvas.height) * 100;
+
+                this.updateColor();
+            }
+
+            pickHue(e) {
+                const slider = document.getElementById('hueSlider');
+                const rect = slider.getBoundingClientRect();
+                const x = Math.max(0, Math.min(e.clientX - rect.left, rect.width));
+
+                this.hue = (x / rect.width) * 360;
+
+                const picker = document.getElementById('huePicker');
+                picker.style.left = x + 'px';
+
+                this.render();
+                this.updateColor();
+            }
+
+            pickAlpha(e) {
+                const slider = document.getElementById('alphaSlider');
+                const rect = slider.getBoundingClientRect();
+                const x = Math.max(0, Math.min(e.clientX - rect.left, rect.width));
+
+                this.alpha = x / rect.width;
+
+                const picker = document.getElementById('alphaPicker');
+                picker.style.left = x + 'px';
+
+                this.updateColor();
+            }
+
+            updateColor() {
+                const rgb = this.getCurrentRGB();
+                const rgba = `rgba(${rgb.r}, ${rgb.g}, ${rgb.b}, ${this.alpha.toFixed(2)})`;
+                const hex = this.rgbToHex(rgb.r, rgb.g, rgb.b);
+                const hsl = `hsl(${Math.round(this.hue)}, ${Math.round(this.saturation)}%, ${Math.round(this.lightness)}%)`;
+
+                // Update preview
+                document.getElementById('colorPreview').style.background = rgba;
+
+                // Update inputs
+                document.getElementById('hexInput').value = hex;
+                document.getElementById('rInput').value = rgb.r;
+                document.getElementById('gInput').value = rgb.g;
+                document.getElementById('bInput').value = rgb.b;
+                document.getElementById('hslInput').value = hsl;
+                document.getElementById('rgbaInput').value = rgba;
+            }
+
+            getCurrentRGB() {
+                return this.hslToRgb(this.hue, this.saturation, this.lightness);
+            }
+
+            hslToRgb(h, s, l) {
+                h = h / 360;
+                s = s / 100;
+                l = l / 100;
+
+                let r, g, b;
+
+                if (s === 0) {
+                    r = g = b = l;
+                } else {
+                    const hue2rgb = (p, q, t) => {
+                        if (t < 0) t += 1;
+                        if (t > 1) t -= 1;
+                        if (t < 1/6) return p + (q - p) * 6 * t;
+                        if (t < 1/2) return q;
+                        if (t < 2/3) return p + (q - p) * (2/3 - t) * 6;
+                        return p;
+                    };
+
+                    const q = l < 0.5 ? l * (1 + s) : l + s - l * s;
+                    const p = 2 * l - q;
+
+                    r = hue2rgb(p, q, h + 1/3);
+                    g = hue2rgb(p, q, h);
+                    b = hue2rgb(p, q, h - 1/3);
+                }
+
+                return {
+                    r: Math.round(r * 255),
+                    g: Math.round(g * 255),
+                    b: Math.round(b * 255)
+                };
+            }
+
+            rgbToHex(r, g, b) {
+                return '#' + [r, g, b].map(x => {
+                    const hex = x.toString(16);
+                    return hex.length === 1 ? '0' + hex : hex;
+                }).join('').toUpperCase();
+            }
+
+            hexToRgb(hex) {
+                const result = /^#?([a-f\d]{2})([a-f\d]{2})([a-f\d]{2})$/i.exec(hex);
+                return result ? {
+                    r: parseInt(result[1], 16),
+                    g: parseInt(result[2], 16),
+                    b: parseInt(result[3], 16)
+                } : null;
+            }
+
+            rgbToHsl(r, g, b) {
+                r /= 255;
+                g /= 255;
+                b /= 255;
+
+                const max = Math.max(r, g, b);
+                const min = Math.min(r, g, b);
+                let h, s, l = (max + min) / 2;
+
+                if (max === min) {
+                    h = s = 0;
+                } else {
+                    const d = max - min;
+                    s = l > 0.5 ? d / (2 - max - min) : d / (max + min);
+
+                    switch (max) {
+                        case r: h = ((g - b) / d + (g < b ? 6 : 0)) / 6; break;
+                        case g: h = ((b - r) / d + 2) / 6; break;
+                        case b: h = ((r - g) / d + 4) / 6; break;
+                    }
+                }
+
+                return {
+                    h: h * 360,
+                    s: s * 100,
+                    l: l * 100
+                };
+            }
+
+            setColorFromHex(hex) {
+                const rgb = this.hexToRgb(hex);
+                if (rgb) {
+                    this.setColorFromRGBValues(rgb.r, rgb.g, rgb.b);
+                }
+            }
+
+            setColorFromRGB() {
+                const r = parseInt(document.getElementById('rInput').value) || 0;
+                const g = parseInt(document.getElementById('gInput').value) || 0;
+                const b = parseInt(document.getElementById('bInput').value) || 0;
+                this.setColorFromRGBValues(r, g, b);
+            }
+
+            setColorFromRGBValues(r, g, b) {
+                const hsl = this.rgbToHsl(r, g, b);
+                this.hue = hsl.h;
+                this.saturation = hsl.s;
+                this.lightness = hsl.l;
+
+                // Update hue picker
+                const hueSlider = document.getElementById('hueSlider');
+                const hueX = (this.hue / 360) * hueSlider.clientWidth;
+                document.getElementById('huePicker').style.left = hueX + 'px';
+
+                this.render();
+                this.updateColor();
+            }
+
+            renderPresetColors() {
+                const container = document.getElementById('presetColors');
+                container.innerHTML = '';
+
+                this.presetColors.forEach(color => {
+                    const div = document.createElement('div');
+                    div.className = 'preset-color';
+                    div.style.background = color;
+                    div.addEventListener('click', () => this.setColorFromHex(color));
+                    container.appendChild(div);
+                });
+            }
+
+            renderRecentColors() {
+                const container = document.getElementById('recentColors');
+                container.innerHTML = '';
+
+                this.recentColors.forEach(color => {
+                    const div = document.createElement('div');
+                    div.className = 'recent-color';
+                    div.style.background = color;
+                    div.addEventListener('click', () => this.setColorFromHex(color));
+                    container.appendChild(div);
+                });
+            }
+
+            addToRecent() {
+                const hex = document.getElementById('hexInput').value;
+                if (!this.recentColors.includes(hex)) {
+                    this.recentColors.unshift(hex);
+                    if (this.recentColors.length > 10) {
+                        this.recentColors.pop();
+                    }
+                    this.saveRecentColors();
+                    this.renderRecentColors();
+                }
+            }
+
+            clearRecent() {
+                this.recentColors = [];
+                this.saveRecentColors();
+                this.renderRecentColors();
+            }
+
+            saveRecentColors() {
+                localStorage.setItem('recentColors', JSON.stringify(this.recentColors));
+            }
+
+            loadRecentColors() {
+                const saved = localStorage.getItem('recentColors');
+                return saved ? JSON.parse(saved) : [];
+            }
+        }
+
+        const colorPicker = new ColorPicker();
+
+        function copyColor(type) {
+            let text;
+            switch (type) {
+                case 'hex':
+                    text = document.getElementById('hexInput').value;
+                    break;
+                case 'hsl':
+                    text = document.getElementById('hslInput').value;
+                    break;
+                case 'rgba':
+                    text = document.getElementById('rgbaInput').value;
+                    break;
+            }
+
+            navigator.clipboard.writeText(text).then(() => {
+                alert('已复制: ' + text);
+            });
+        }
+    </script>
+</body>
+</html>

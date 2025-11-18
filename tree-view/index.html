@@ -1,0 +1,747 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>树形视图 - Tree View</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+            background: linear-gradient(135deg, #2c3e50 0%, #34495e 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        .header {
+            text-align: center;
+            color: white;
+            margin-bottom: 30px;
+        }
+
+        .title {
+            font-size: clamp(1.8rem, 5vw, 2.5rem);
+            font-weight: 700;
+            margin-bottom: 10px;
+        }
+
+        .subtitle {
+            font-size: clamp(0.9rem, 2vw, 1.1rem);
+            opacity: 0.9;
+        }
+
+        .main-layout {
+            display: grid;
+            grid-template-columns: 1fr 350px;
+            gap: 20px;
+        }
+
+        .tree-card {
+            background: white;
+            border-radius: 15px;
+            padding: 30px;
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.3);
+        }
+
+        .card-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+            padding-bottom: 15px;
+            border-bottom: 2px solid #ecf0f1;
+        }
+
+        .card-title {
+            font-size: 1.3rem;
+            font-weight: 700;
+            color: #2c3e50;
+        }
+
+        .search-box {
+            position: relative;
+        }
+
+        .search-input {
+            padding: 8px 32px 8px 12px;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            font-size: 0.9rem;
+            outline: none;
+            width: 250px;
+            transition: all 0.3s ease;
+        }
+
+        .search-input:focus {
+            border-color: #3498db;
+            box-shadow: 0 0 0 3px rgba(52, 152, 219, 0.1);
+        }
+
+        .search-clear {
+            position: absolute;
+            right: 10px;
+            top: 50%;
+            transform: translateY(-50%);
+            background: none;
+            border: none;
+            color: #7f8c8d;
+            cursor: pointer;
+            font-size: 1.2rem;
+        }
+
+        .tree {
+            list-style: none;
+        }
+
+        .tree-node {
+            margin: 2px 0;
+        }
+
+        .node-content {
+            display: flex;
+            align-items: center;
+            padding: 8px 10px;
+            cursor: pointer;
+            border-radius: 6px;
+            transition: all 0.2s ease;
+            user-select: none;
+        }
+
+        .node-content:hover {
+            background: #f8f9fa;
+        }
+
+        .node-content.selected {
+            background: linear-gradient(135deg, #e3f2fd 0%, #bbdefb 100%);
+            color: #1976d2;
+        }
+
+        .node-content.highlighted {
+            background: #fff3cd;
+            animation: pulse 1s ease-in-out;
+        }
+
+        @keyframes pulse {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.02); }
+        }
+
+        .expand-icon {
+            width: 20px;
+            height: 20px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin-right: 5px;
+            font-size: 0.8rem;
+            color: #7f8c8d;
+            transition: transform 0.2s ease;
+        }
+
+        .expand-icon.expanded {
+            transform: rotate(90deg);
+        }
+
+        .expand-icon.empty {
+            visibility: hidden;
+        }
+
+        .node-icon {
+            width: 20px;
+            height: 20px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin-right: 8px;
+            font-size: 1.1rem;
+        }
+
+        .node-label {
+            flex: 1;
+            font-size: 0.95rem;
+        }
+
+        .node-badge {
+            padding: 2px 8px;
+            background: #e9ecef;
+            color: #6c757d;
+            border-radius: 10px;
+            font-size: 0.7rem;
+            font-weight: 600;
+            margin-left: 8px;
+        }
+
+        .node-actions {
+            display: none;
+            gap: 5px;
+            margin-left: 8px;
+        }
+
+        .node-content:hover .node-actions {
+            display: flex;
+        }
+
+        .node-action-btn {
+            padding: 2px 6px;
+            background: transparent;
+            border: none;
+            color: #7f8c8d;
+            cursor: pointer;
+            font-size: 0.9rem;
+            border-radius: 4px;
+            transition: all 0.2s ease;
+        }
+
+        .node-action-btn:hover {
+            background: #e9ecef;
+            color: #2c3e50;
+        }
+
+        .tree-children {
+            list-style: none;
+            padding-left: 25px;
+            display: none;
+            margin-top: 2px;
+        }
+
+        .tree-children.expanded {
+            display: block;
+        }
+
+        .sidebar {
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+
+        .panel {
+            background: white;
+            border-radius: 15px;
+            padding: 25px;
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.3);
+        }
+
+        .panel-title {
+            font-size: 1.1rem;
+            font-weight: 700;
+            color: #2c3e50;
+            margin-bottom: 15px;
+        }
+
+        .info-item {
+            display: flex;
+            justify-content: space-between;
+            padding: 10px 0;
+            border-bottom: 1px solid #ecf0f1;
+        }
+
+        .info-item:last-child {
+            border-bottom: none;
+        }
+
+        .info-label {
+            color: #7f8c8d;
+            font-size: 0.9rem;
+        }
+
+        .info-value {
+            font-weight: 600;
+            color: #2c3e50;
+        }
+
+        .action-buttons {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .btn {
+            padding: 12px;
+            border: none;
+            border-radius: 8px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-size: 0.95rem;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #3498db 0%, #2980b9 100%);
+            color: white;
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(52, 152, 219, 0.4);
+        }
+
+        .btn-secondary {
+            background: #f8f9fa;
+            color: #7f8c8d;
+        }
+
+        .btn-secondary:hover {
+            background: #e9ecef;
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 15px;
+            margin-top: 15px;
+        }
+
+        .stat-box {
+            text-align: center;
+            padding: 15px;
+            background: #f8f9fa;
+            border-radius: 10px;
+        }
+
+        .stat-value {
+            font-size: 1.8rem;
+            font-weight: 700;
+            color: #3498db;
+        }
+
+        .stat-label {
+            font-size: 0.8rem;
+            color: #7f8c8d;
+            margin-top: 4px;
+        }
+
+        @media (max-width: 968px) {
+            .main-layout {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1 class="title">🌳 树形视图</h1>
+            <p class="subtitle">强大的层级数据展示组件</p>
+        </div>
+
+        <div class="main-layout">
+            <!-- Tree Card -->
+            <div class="tree-card">
+                <div class="card-header">
+                    <div class="card-title">文件系统浏览器</div>
+                    <div class="search-box">
+                        <input type="text" class="search-input" id="searchInput" placeholder="搜索...">
+                        <button class="search-clear" id="clearSearch" style="display: none;">✕</button>
+                    </div>
+                </div>
+
+                <ul class="tree" id="tree"></ul>
+            </div>
+
+            <!-- Sidebar -->
+            <div class="sidebar">
+                <!-- Selected Node Info -->
+                <div class="panel">
+                    <div class="panel-title">节点信息</div>
+                    <div id="nodeInfo">
+                        <p class="info-label" style="text-align: center; padding: 20px; font-style: italic;">
+                            请选择一个节点查看详情
+                        </p>
+                    </div>
+                </div>
+
+                <!-- Actions -->
+                <div class="panel">
+                    <div class="panel-title">操作</div>
+                    <div class="action-buttons">
+                        <button class="btn btn-primary" id="expandAllBtn">展开全部</button>
+                        <button class="btn btn-secondary" id="collapseAllBtn">折叠全部</button>
+                        <button class="btn btn-secondary" id="refreshBtn">刷新树</button>
+                    </div>
+                </div>
+
+                <!-- Statistics -->
+                <div class="panel">
+                    <div class="panel-title">统计数据</div>
+                    <div class="stats-grid">
+                        <div class="stat-box">
+                            <div class="stat-value" id="totalNodes">0</div>
+                            <div class="stat-label">总节点</div>
+                        </div>
+                        <div class="stat-box">
+                            <div class="stat-value" id="totalFolders">0</div>
+                            <div class="stat-label">文件夹</div>
+                        </div>
+                        <div class="stat-box">
+                            <div class="stat-value" id="totalFiles">0</div>
+                            <div class="stat-label">文件</div>
+                        </div>
+                        <div class="stat-box">
+                            <div class="stat-value" id="selectedCount">0</div>
+                            <div class="stat-label">已选择</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        class TreeView {
+            constructor() {
+                this.data = this.generateSampleData();
+                this.expandedNodes = new Set();
+                this.selectedNode = null;
+                this.tree = document.getElementById('tree');
+                this.searchInput = document.getElementById('searchInput');
+
+                this.init();
+                this.render();
+                this.updateStats();
+            }
+
+            generateSampleData() {
+                return [
+                    {
+                        id: '1',
+                        label: '项目根目录',
+                        type: 'folder',
+                        children: [
+                            {
+                                id: '1-1',
+                                label: 'src',
+                                type: 'folder',
+                                children: [
+                                    {
+                                        id: '1-1-1',
+                                        label: 'components',
+                                        type: 'folder',
+                                        children: [
+                                            { id: '1-1-1-1', label: 'Header.jsx', type: 'file', size: '2.5 KB' },
+                                            { id: '1-1-1-2', label: 'Footer.jsx', type: 'file', size: '1.8 KB' },
+                                            { id: '1-1-1-3', label: 'Sidebar.jsx', type: 'file', size: '3.2 KB' }
+                                        ]
+                                    },
+                                    {
+                                        id: '1-1-2',
+                                        label: 'pages',
+                                        type: 'folder',
+                                        children: [
+                                            { id: '1-1-2-1', label: 'Home.jsx', type: 'file', size: '4.1 KB' },
+                                            { id: '1-1-2-2', label: 'About.jsx', type: 'file', size: '2.3 KB' },
+                                            { id: '1-1-2-3', label: 'Contact.jsx', type: 'file', size: '3.5 KB' }
+                                        ]
+                                    },
+                                    {
+                                        id: '1-1-3',
+                                        label: 'utils',
+                                        type: 'folder',
+                                        children: [
+                                            { id: '1-1-3-1', label: 'api.js', type: 'file', size: '5.2 KB' },
+                                            { id: '1-1-3-2', label: 'helpers.js', type: 'file', size: '3.8 KB' }
+                                        ]
+                                    },
+                                    { id: '1-1-4', label: 'App.jsx', type: 'file', size: '6.5 KB' },
+                                    { id: '1-1-5', label: 'index.js', type: 'file', size: '0.8 KB' }
+                                ]
+                            },
+                            {
+                                id: '1-2',
+                                label: 'public',
+                                type: 'folder',
+                                children: [
+                                    { id: '1-2-1', label: 'index.html', type: 'file', size: '1.2 KB' },
+                                    { id: '1-2-2', label: 'favicon.ico', type: 'file', size: '4 KB' }
+                                ]
+                            },
+                            {
+                                id: '1-3',
+                                label: 'node_modules',
+                                type: 'folder',
+                                badge: '1234 项',
+                                children: []
+                            },
+                            { id: '1-4', label: 'package.json', type: 'file', size: '1.5 KB' },
+                            { id: '1-5', label: 'README.md', type: 'file', size: '2.1 KB' },
+                            { id: '1-6', label: '.gitignore', type: 'file', size: '0.3 KB' }
+                        ]
+                    }
+                ];
+            }
+
+            init() {
+                // Search
+                this.searchInput.addEventListener('input', (e) => {
+                    this.search(e.target.value);
+                    document.getElementById('clearSearch').style.display = e.target.value ? 'block' : 'none';
+                });
+
+                document.getElementById('clearSearch').addEventListener('click', () => {
+                    this.searchInput.value = '';
+                    this.search('');
+                    document.getElementById('clearSearch').style.display = 'none';
+                });
+
+                // Actions
+                document.getElementById('expandAllBtn').addEventListener('click', () => {
+                    this.expandAll();
+                });
+
+                document.getElementById('collapseAllBtn').addEventListener('click', () => {
+                    this.collapseAll();
+                });
+
+                document.getElementById('refreshBtn').addEventListener('click', () => {
+                    this.refresh();
+                });
+            }
+
+            render(nodes = this.data, parentElement = this.tree) {
+                parentElement.innerHTML = '';
+
+                nodes.forEach(node => {
+                    const li = document.createElement('li');
+                    li.className = 'tree-node';
+                    li.dataset.nodeId = node.id;
+
+                    const content = document.createElement('div');
+                    content.className = 'node-content';
+                    if (this.selectedNode === node.id) {
+                        content.classList.add('selected');
+                    }
+
+                    const hasChildren = node.children && node.children.length > 0;
+
+                    // Expand icon
+                    const expandIcon = document.createElement('div');
+                    expandIcon.className = `expand-icon ${!hasChildren ? 'empty' : ''} ${this.expandedNodes.has(node.id) ? 'expanded' : ''}`;
+                    expandIcon.textContent = '▶';
+                    expandIcon.addEventListener('click', (e) => {
+                        e.stopPropagation();
+                        this.toggleNode(node.id);
+                    });
+
+                    // Node icon
+                    const nodeIcon = document.createElement('div');
+                    nodeIcon.className = 'node-icon';
+                    nodeIcon.textContent = node.type === 'folder' ? '📁' : '📄';
+
+                    // Node label
+                    const nodeLabel = document.createElement('div');
+                    nodeLabel.className = 'node-label';
+                    nodeLabel.textContent = node.label;
+
+                    // Node badge
+                    if (node.badge) {
+                        const badge = document.createElement('span');
+                        badge.className = 'node-badge';
+                        badge.textContent = node.badge;
+                        nodeLabel.appendChild(badge);
+                    }
+
+                    // Node actions
+                    const nodeActions = document.createElement('div');
+                    nodeActions.className = 'node-actions';
+                    if (node.type === 'folder') {
+                        nodeActions.innerHTML = '<button class="node-action-btn" title="新建">+</button>';
+                    }
+                    nodeActions.innerHTML += '<button class="node-action-btn" title="重命名">✏️</button><button class="node-action-btn" title="删除">🗑️</button>';
+
+                    content.appendChild(expandIcon);
+                    content.appendChild(nodeIcon);
+                    content.appendChild(nodeLabel);
+                    content.appendChild(nodeActions);
+
+                    content.addEventListener('click', () => {
+                        this.selectNode(node);
+                    });
+
+                    li.appendChild(content);
+
+                    // Children
+                    if (hasChildren) {
+                        const childrenUl = document.createElement('ul');
+                        childrenUl.className = `tree-children ${this.expandedNodes.has(node.id) ? 'expanded' : ''}`;
+                        this.render(node.children, childrenUl);
+                        li.appendChild(childrenUl);
+                    }
+
+                    parentElement.appendChild(li);
+                });
+            }
+
+            toggleNode(nodeId) {
+                if (this.expandedNodes.has(nodeId)) {
+                    this.expandedNodes.delete(nodeId);
+                } else {
+                    this.expandedNodes.add(nodeId);
+                }
+                this.render();
+            }
+
+            selectNode(node) {
+                this.selectedNode = node.id;
+                this.render();
+                this.showNodeInfo(node);
+                this.updateStats();
+            }
+
+            showNodeInfo(node) {
+                const container = document.getElementById('nodeInfo');
+                container.innerHTML = `
+                    <div class="info-item">
+                        <div class="info-label">名称</div>
+                        <div class="info-value">${node.label}</div>
+                    </div>
+                    <div class="info-item">
+                        <div class="info-label">类型</div>
+                        <div class="info-value">${node.type === 'folder' ? '文件夹' : '文件'}</div>
+                    </div>
+                    <div class="info-item">
+                        <div class="info-label">ID</div>
+                        <div class="info-value">${node.id}</div>
+                    </div>
+                    ${node.size ? `
+                    <div class="info-item">
+                        <div class="info-label">大小</div>
+                        <div class="info-value">${node.size}</div>
+                    </div>
+                    ` : ''}
+                    ${node.children ? `
+                    <div class="info-item">
+                        <div class="info-label">子项</div>
+                        <div class="info-value">${node.children.length}</div>
+                    </div>
+                    ` : ''}
+                `;
+            }
+
+            search(query) {
+                query = query.toLowerCase().trim();
+
+                if (!query) {
+                    document.querySelectorAll('.node-content').forEach(node => {
+                        node.classList.remove('highlighted');
+                        node.style.display = '';
+                        node.closest('.tree-node').style.display = '';
+                    });
+                    return;
+                }
+
+                const matches = [];
+                this.findMatches(this.data, query, matches);
+
+                // Hide all first
+                document.querySelectorAll('.node-content').forEach(node => {
+                    node.classList.remove('highlighted');
+                    node.style.display = 'none';
+                    node.closest('.tree-node').style.display = 'none';
+                });
+
+                // Show matches and parents
+                matches.forEach(id => {
+                    const node = document.querySelector(`[data-node-id="${id}"] .node-content`);
+                    if (node) {
+                        node.style.display = '';
+                        node.classList.add('highlighted');
+                        node.closest('.tree-node').style.display = '';
+
+                        // Show parents
+                        let parent = node.closest('.tree-children');
+                        while (parent) {
+                            parent.style.display = 'block';
+                            parent.classList.add('expanded');
+                            const parentNode = parent.previousElementSibling;
+                            if (parentNode) {
+                                parentNode.style.display = '';
+                                parentNode.closest('.tree-node').style.display = '';
+                            }
+                            parent = parent.closest('.tree-node')?.closest('.tree-children');
+                        }
+                    }
+                });
+            }
+
+            findMatches(nodes, query, matches) {
+                nodes.forEach(node => {
+                    if (node.label.toLowerCase().includes(query)) {
+                        matches.push(node.id);
+                        if (node.id && !this.expandedNodes.has(node.id)) {
+                            this.expandedNodes.add(node.id);
+                        }
+                    }
+                    if (node.children) {
+                        this.findMatches(node.children, query, matches);
+                    }
+                });
+            }
+
+            expandAll() {
+                this.getAllNodeIds(this.data, this.expandedNodes);
+                this.render();
+            }
+
+            collapseAll() {
+                this.expandedNodes.clear();
+                this.render();
+            }
+
+            refresh() {
+                this.expandedNodes.clear();
+                this.selectedNode = null;
+                document.getElementById('nodeInfo').innerHTML = '<p class="info-label" style="text-align: center; padding: 20px; font-style: italic;">请选择一个节点查看详情</p>';
+                this.render();
+                this.updateStats();
+            }
+
+            getAllNodeIds(nodes, set) {
+                nodes.forEach(node => {
+                    if (node.children && node.children.length > 0) {
+                        set.add(node.id);
+                        this.getAllNodeIds(node.children, set);
+                    }
+                });
+            }
+
+            countNodes(nodes) {
+                let count = { total: 0, folders: 0, files: 0 };
+                nodes.forEach(node => {
+                    count.total++;
+                    if (node.type === 'folder') {
+                        count.folders++;
+                        if (node.children) {
+                            const childCount = this.countNodes(node.children);
+                            count.total += childCount.total;
+                            count.folders += childCount.folders;
+                            count.files += childCount.files;
+                        }
+                    } else {
+                        count.files++;
+                    }
+                });
+                return count;
+            }
+
+            updateStats() {
+                const counts = this.countNodes(this.data);
+                document.getElementById('totalNodes').textContent = counts.total;
+                document.getElementById('totalFolders').textContent = counts.folders;
+                document.getElementById('totalFiles').textContent = counts.files;
+                document.getElementById('selectedCount').textContent = this.selectedNode ? '1' : '0';
+            }
+        }
+
+        const treeView = new TreeView();
+    </script>
+</body>
+</html>

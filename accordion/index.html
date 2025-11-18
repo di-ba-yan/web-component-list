@@ -1,0 +1,537 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>手风琴组件 - Accordion</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+            background: linear-gradient(135deg, #43e97b 0%, #38f9d7 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 900px;
+            margin: 0 auto;
+        }
+
+        .header {
+            text-align: center;
+            color: white;
+            margin-bottom: 30px;
+        }
+
+        .title {
+            font-size: clamp(1.8rem, 5vw, 2.5rem);
+            font-weight: 700;
+            margin-bottom: 10px;
+            text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.2);
+        }
+
+        .subtitle {
+            font-size: clamp(0.9rem, 2vw, 1.1rem);
+            opacity: 0.9;
+        }
+
+        .demo-section {
+            background: white;
+            border-radius: 15px;
+            padding: 30px;
+            margin-bottom: 20px;
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.2);
+        }
+
+        .section-title {
+            font-size: 1.3rem;
+            font-weight: 700;
+            color: #2c3e50;
+            margin-bottom: 20px;
+        }
+
+        .section-desc {
+            color: #7f8c8d;
+            margin-bottom: 20px;
+            font-size: 0.95rem;
+        }
+
+        /* Accordion Styles */
+        .accordion {
+            width: 100%;
+        }
+
+        .accordion-item {
+            margin-bottom: 10px;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            overflow: hidden;
+            transition: all 0.3s ease;
+        }
+
+        .accordion-item:hover {
+            border-color: #43e97b;
+        }
+
+        .accordion-item.active {
+            border-color: #43e97b;
+            box-shadow: 0 4px 12px rgba(67, 233, 123, 0.2);
+        }
+
+        .accordion-header {
+            padding: 18px 20px;
+            background: #f8f9fa;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            transition: all 0.3s ease;
+            user-select: none;
+        }
+
+        .accordion-header:hover {
+            background: #e9ecef;
+        }
+
+        .accordion-item.active .accordion-header {
+            background: linear-gradient(135deg, #43e97b 0%, #38f9d7 100%);
+            color: white;
+        }
+
+        .accordion-title {
+            font-size: 1.05rem;
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .accordion-icon {
+            font-size: 1.2rem;
+        }
+
+        .accordion-indicator {
+            font-size: 1.2rem;
+            transition: transform 0.3s ease;
+            color: #7f8c8d;
+        }
+
+        .accordion-item.active .accordion-indicator {
+            transform: rotate(180deg);
+            color: white;
+        }
+
+        .accordion-content {
+            max-height: 0;
+            overflow: hidden;
+            transition: max-height 0.4s ease, padding 0.4s ease;
+            padding: 0 20px;
+        }
+
+        .accordion-item.active .accordion-content {
+            max-height: 500px;
+            padding: 20px;
+        }
+
+        .accordion-body {
+            color: #555;
+            line-height: 1.8;
+        }
+
+        /* Bordered Style */
+        .accordion-bordered .accordion-item {
+            border-radius: 0;
+            border: none;
+            border-bottom: 1px solid #e0e0e0;
+            margin-bottom: 0;
+        }
+
+        .accordion-bordered .accordion-item:last-child {
+            border-bottom: none;
+        }
+
+        .accordion-bordered .accordion-header {
+            background: white;
+            border-left: 4px solid transparent;
+        }
+
+        .accordion-bordered .accordion-item.active .accordion-header {
+            background: #f8f9fa;
+            border-left-color: #43e97b;
+            color: #2c3e50;
+        }
+
+        .accordion-bordered .accordion-item.active .accordion-indicator {
+            color: #43e97b;
+        }
+
+        /* Shadow Style */
+        .accordion-shadow .accordion-item {
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+            border: none;
+        }
+
+        .accordion-shadow .accordion-item:hover {
+            box-shadow: 0 4px 16px rgba(0, 0, 0, 0.15);
+        }
+
+        .accordion-shadow .accordion-item.active {
+            box-shadow: 0 6px 20px rgba(67, 233, 123, 0.3);
+        }
+
+        /* Controls */
+        .controls {
+            display: flex;
+            gap: 10px;
+            margin-top: 20px;
+        }
+
+        .btn {
+            padding: 10px 20px;
+            border: none;
+            border-radius: 6px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-size: 0.9rem;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #43e97b 0%, #38f9d7 100%);
+            color: white;
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(67, 233, 123, 0.4);
+        }
+
+        .btn-secondary {
+            background: #f8f9fa;
+            color: #7f8c8d;
+        }
+
+        .btn-secondary:hover {
+            background: #e9ecef;
+        }
+
+        @media (max-width: 768px) {
+            .controls {
+                flex-direction: column;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1 class="title">📋 手风琴组件</h1>
+            <p class="subtitle">优雅的可折叠内容面板</p>
+        </div>
+
+        <!-- Default Style -->
+        <div class="demo-section">
+            <div class="section-title">默认样式（手风琴模式）</div>
+            <div class="section-desc">一次只能展开一个面板，适合FAQ、帮助文档等场景</div>
+
+            <div class="accordion" id="accordion1" data-mode="single">
+                <div class="accordion-item">
+                    <div class="accordion-header">
+                        <div class="accordion-title">
+                            <span class="accordion-icon">❓</span>
+                            <span>什么是手风琴组件？</span>
+                        </div>
+                        <span class="accordion-indicator">▼</span>
+                    </div>
+                    <div class="accordion-content">
+                        <div class="accordion-body">
+                            手风琴组件是一种垂直堆叠的面板列表，每个面板都可以展开或折叠以显示或隐藏其内容。它得名于乐器手风琴，因为其展开和收起的方式类似于手风琴的风箱。
+                        </div>
+                    </div>
+                </div>
+
+                <div class="accordion-item active">
+                    <div class="accordion-header">
+                        <div class="accordion-title">
+                            <span class="accordion-icon">🎯</span>
+                            <span>手风琴组件的主要用途是什么？</span>
+                        </div>
+                        <span class="accordion-indicator">▼</span>
+                    </div>
+                    <div class="accordion-content">
+                        <div class="accordion-body">
+                            手风琴组件主要用于：<br>
+                            • FAQ（常见问题）页面<br>
+                            • 帮助文档和用户指南<br>
+                            • 产品功能介绍<br>
+                            • 设置和配置选项<br>
+                            • 内容分类和组织
+                        </div>
+                    </div>
+                </div>
+
+                <div class="accordion-item">
+                    <div class="accordion-header">
+                        <div class="accordion-title">
+                            <span class="accordion-icon">⚙️</span>
+                            <span>如何自定义手风琴样式？</span>
+                        </div>
+                        <span class="accordion-indicator">▼</span>
+                    </div>
+                    <div class="accordion-content">
+                        <div class="accordion-body">
+                            可以通过修改CSS变量和类名来自定义手风琴的外观，包括颜色、边框、阴影、动画效果等。本组件提供了多种预设样式供选择。
+                        </div>
+                    </div>
+                </div>
+
+                <div class="accordion-item">
+                    <div class="accordion-header">
+                        <div class="accordion-title">
+                            <span class="accordion-icon">📱</span>
+                            <span>是否支持移动端？</span>
+                        </div>
+                        <span class="accordion-indicator">▼</span>
+                    </div>
+                    <div class="accordion-content">
+                        <div class="accordion-body">
+                            是的，本组件完全响应式设计，在移动设备上表现良好。触摸操作流畅，适合各种屏幕尺寸。
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Multiple Mode -->
+        <div class="demo-section">
+            <div class="section-title">多选模式</div>
+            <div class="section-desc">可以同时展开多个面板，适合配置选项、表单分组等场景</div>
+
+            <div class="accordion" id="accordion2" data-mode="multiple">
+                <div class="accordion-item active">
+                    <div class="accordion-header">
+                        <div class="accordion-title">
+                            <span class="accordion-icon">👤</span>
+                            <span>个人信息</span>
+                        </div>
+                        <span class="accordion-indicator">▼</span>
+                    </div>
+                    <div class="accordion-content">
+                        <div class="accordion-body">
+                            设置您的用户名、邮箱、头像等基本信息。这些信息将显示在您的个人主页上。
+                        </div>
+                    </div>
+                </div>
+
+                <div class="accordion-item">
+                    <div class="accordion-header">
+                        <div class="accordion-title">
+                            <span class="accordion-icon">🔒</span>
+                            <span>隐私设置</span>
+                        </div>
+                        <span class="accordion-indicator">▼</span>
+                    </div>
+                    <div class="accordion-content">
+                        <div class="accordion-body">
+                            控制谁可以看到您的内容、联系方式和活动记录。保护您的隐私安全。
+                        </div>
+                    </div>
+                </div>
+
+                <div class="accordion-item active">
+                    <div class="accordion-header">
+                        <div class="accordion-title">
+                            <span class="accordion-icon">🔔</span>
+                            <span>通知偏好</span>
+                        </div>
+                        <span class="accordion-indicator">▼</span>
+                    </div>
+                    <div class="accordion-content">
+                        <div class="accordion-body">
+                            选择您希望接收的通知类型，包括邮件通知、推送通知、短信通知等。
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="controls">
+                <button class="btn btn-primary" onclick="expandAll('accordion2')">全部展开</button>
+                <button class="btn btn-secondary" onclick="collapseAll('accordion2')">全部收起</button>
+            </div>
+        </div>
+
+        <!-- Bordered Style -->
+        <div class="demo-section">
+            <div class="section-title">边框样式</div>
+            <div class="section-desc">简洁的边框分隔样式，适合列表和目录</div>
+
+            <div class="accordion accordion-bordered" id="accordion3" data-mode="single">
+                <div class="accordion-item">
+                    <div class="accordion-header">
+                        <div class="accordion-title">
+                            <span class="accordion-icon">📝</span>
+                            <span>产品功能</span>
+                        </div>
+                        <span class="accordion-indicator">▼</span>
+                    </div>
+                    <div class="accordion-content">
+                        <div class="accordion-body">
+                            提供完整的业务功能支持，包括用户管理、数据分析、报表生成等核心模块。
+                        </div>
+                    </div>
+                </div>
+
+                <div class="accordion-item">
+                    <div class="accordion-header">
+                        <div class="accordion-title">
+                            <span class="accordion-icon">💰</span>
+                            <span>价格方案</span>
+                        </div>
+                        <span class="accordion-indicator">▼</span>
+                    </div>
+                    <div class="accordion-content">
+                        <div class="accordion-body">
+                            我们提供灵活的定价方案，包括免费版、专业版和企业版，满足不同规模团队的需求。
+                        </div>
+                    </div>
+                </div>
+
+                <div class="accordion-item">
+                    <div class="accordion-header">
+                        <div class="accordion-title">
+                            <span class="accordion-icon">🛠️</span>
+                            <span>技术支持</span>
+                        </div>
+                        <span class="accordion-indicator">▼</span>
+                    </div>
+                    <div class="accordion-content">
+                        <div class="accordion-body">
+                            7×24小时技术支持团队，快速响应您的问题。提供在线文档、视频教程和一对一培训。
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Shadow Style -->
+        <div class="demo-section">
+            <div class="section-title">阴影样式</div>
+            <div class="section-desc">带阴影效果的卡片样式，视觉层次更丰富</div>
+
+            <div class="accordion accordion-shadow" id="accordion4" data-mode="single">
+                <div class="accordion-item">
+                    <div class="accordion-header">
+                        <div class="accordion-title">
+                            <span class="accordion-icon">🚀</span>
+                            <span>快速开始</span>
+                        </div>
+                        <span class="accordion-indicator">▼</span>
+                    </div>
+                    <div class="accordion-content">
+                        <div class="accordion-body">
+                            只需三个步骤即可开始使用：1. 注册账号  2. 创建项目  3. 开始工作
+                        </div>
+                    </div>
+                </div>
+
+                <div class="accordion-item">
+                    <div class="accordion-header">
+                        <div class="accordion-title">
+                            <span class="accordion-icon">📚</span>
+                            <span>学习资源</span>
+                        </div>
+                        <span class="accordion-indicator">▼</span>
+                    </div>
+                    <div class="accordion-content">
+                        <div class="accordion-body">
+                            我们提供丰富的学习资源，包括文档、视频教程、示例代码和最佳实践指南。
+                        </div>
+                    </div>
+                </div>
+
+                <div class="accordion-item">
+                    <div class="accordion-header">
+                        <div class="accordion-title">
+                            <span class="accordion-icon">💬</span>
+                            <span>社区支持</span>
+                        </div>
+                        <span class="accordion-indicator">▼</span>
+                    </div>
+                    <div class="accordion-content">
+                        <div class="accordion-body">
+                            加入我们的开发者社区，与其他用户交流经验，获取帮助，分享您的见解。
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        class Accordion {
+            constructor(containerId) {
+                this.container = document.getElementById(containerId);
+                this.mode = this.container.dataset.mode || 'single';
+                this.items = this.container.querySelectorAll('.accordion-item');
+                this.init();
+            }
+
+            init() {
+                this.items.forEach(item => {
+                    const header = item.querySelector('.accordion-header');
+                    header.addEventListener('click', () => this.toggle(item));
+                });
+            }
+
+            toggle(item) {
+                const isActive = item.classList.contains('active');
+
+                if (this.mode === 'single') {
+                    // Close all items
+                    this.items.forEach(i => i.classList.remove('active'));
+                }
+
+                // Toggle current item
+                if (isActive) {
+                    item.classList.remove('active');
+                } else {
+                    item.classList.add('active');
+                }
+            }
+
+            expandAll() {
+                this.items.forEach(item => item.classList.add('active'));
+            }
+
+            collapseAll() {
+                this.items.forEach(item => item.classList.remove('active'));
+            }
+        }
+
+        // Initialize all accordions
+        const accordion1 = new Accordion('accordion1');
+        const accordion2 = new Accordion('accordion2');
+        const accordion3 = new Accordion('accordion3');
+        const accordion4 = new Accordion('accordion4');
+
+        // Control functions
+        function expandAll(id) {
+            const accordion = id === 'accordion2' ? accordion2 :
+                             id === 'accordion3' ? accordion3 : accordion4;
+            accordion.expandAll();
+        }
+
+        function collapseAll(id) {
+            const accordion = id === 'accordion2' ? accordion2 :
+                             id === 'accordion3' ? accordion3 : accordion4;
+            accordion.collapseAll();
+        }
+    </script>
+</body>
+</html>

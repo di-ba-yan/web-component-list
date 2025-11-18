@@ -1,0 +1,722 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>流程图编辑器 - Flowchart Editor</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+            background: #f5f7fa;
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+
+        .header {
+            background: white;
+            border-radius: 10px;
+            padding: 20px 30px;
+            margin-bottom: 20px;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 15px;
+        }
+
+        .title {
+            font-size: 1.8rem;
+            font-weight: 700;
+            color: #2c3e50;
+        }
+
+        .header-actions {
+            display: flex;
+            gap: 10px;
+        }
+
+        .btn {
+            padding: 10px 20px;
+            border: none;
+            border-radius: 6px;
+            font-size: 0.95rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .btn-primary {
+            background: #3498db;
+            color: white;
+        }
+
+        .btn-primary:hover {
+            background: #2980b9;
+            transform: translateY(-1px);
+        }
+
+        .btn-danger {
+            background: #e74c3c;
+            color: white;
+        }
+
+        .btn-danger:hover {
+            background: #c0392b;
+        }
+
+        .editor-layout {
+            display: grid;
+            grid-template-columns: 250px 1fr;
+            gap: 20px;
+        }
+
+        .toolbar {
+            background: white;
+            border-radius: 10px;
+            padding: 20px;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+            height: fit-content;
+        }
+
+        .toolbar-title {
+            font-size: 1.1rem;
+            font-weight: 700;
+            color: #2c3e50;
+            margin-bottom: 15px;
+            padding-bottom: 10px;
+            border-bottom: 2px solid #ecf0f1;
+        }
+
+        .node-palette {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .palette-item {
+            padding: 12px;
+            border: 2px solid #ecf0f1;
+            border-radius: 6px;
+            cursor: move;
+            text-align: center;
+            font-weight: 600;
+            transition: all 0.3s ease;
+        }
+
+        .palette-item:hover {
+            transform: translateX(5px);
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+        }
+
+        .palette-item.start-end {
+            background: #2ecc71;
+            color: white;
+            border-color: #27ae60;
+        }
+
+        .palette-item.process {
+            background: #3498db;
+            color: white;
+            border-color: #2980b9;
+        }
+
+        .palette-item.decision {
+            background: #f39c12;
+            color: white;
+            border-color: #e67e22;
+        }
+
+        .canvas-wrapper {
+            background: white;
+            border-radius: 10px;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+            overflow: hidden;
+            position: relative;
+        }
+
+        .canvas {
+            width: 100%;
+            height: 700px;
+            cursor: crosshair;
+            background-image:
+                linear-gradient(rgba(0, 0, 0, 0.05) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(0, 0, 0, 0.05) 1px, transparent 1px);
+            background-size: 20px 20px;
+        }
+
+        .node {
+            cursor: move;
+            transition: filter 0.2s ease;
+        }
+
+        .node:hover {
+            filter: brightness(0.95);
+        }
+
+        .node.selected {
+            filter: brightness(1.1);
+        }
+
+        .node-rect {
+            stroke: #2c3e50;
+            stroke-width: 2;
+        }
+
+        .node-text {
+            fill: white;
+            font-size: 14px;
+            font-weight: 600;
+            text-anchor: middle;
+            dominant-baseline: middle;
+            pointer-events: none;
+            user-select: none;
+        }
+
+        .connection {
+            stroke: #7f8c8d;
+            stroke-width: 2;
+            fill: none;
+            marker-end: url(#arrowhead);
+        }
+
+        .connection:hover {
+            stroke: #3498db;
+            stroke-width: 3;
+        }
+
+        .delete-btn {
+            cursor: pointer;
+            opacity: 0;
+            transition: opacity 0.2s ease;
+        }
+
+        .node:hover .delete-btn {
+            opacity: 1;
+        }
+
+        .info-panel {
+            background: #ecf0f1;
+            padding: 15px;
+            border-radius: 0 0 10px 10px;
+            display: flex;
+            justify-content: space-around;
+            gap: 20px;
+        }
+
+        .info-item {
+            text-align: center;
+        }
+
+        .info-label {
+            font-size: 0.85rem;
+            color: #7f8c8d;
+            margin-bottom: 5px;
+        }
+
+        .info-value {
+            font-size: 1.3rem;
+            font-weight: 700;
+            color: #2c3e50;
+        }
+
+        .instructions {
+            background: #e8f4f8;
+            border-left: 4px solid #3498db;
+            padding: 15px;
+            margin-top: 20px;
+            border-radius: 4px;
+        }
+
+        .instructions-title {
+            font-weight: 700;
+            color: #2c3e50;
+            margin-bottom: 10px;
+        }
+
+        .instructions ul {
+            margin-left: 20px;
+            color: #34495e;
+            line-height: 1.8;
+        }
+
+        @media (max-width: 1024px) {
+            .editor-layout {
+                grid-template-columns: 1fr;
+            }
+
+            .toolbar {
+                display: grid;
+                grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+                gap: 15px;
+            }
+
+            .node-palette {
+                flex-direction: row;
+                flex-wrap: wrap;
+            }
+
+            .palette-item {
+                flex: 1;
+                min-width: 150px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1 class="title">流程图编辑器</h1>
+            <div class="header-actions">
+                <button class="btn btn-primary" id="exportBtn">导出JSON</button>
+                <button class="btn btn-danger" id="clearBtn">清空画布</button>
+            </div>
+        </div>
+
+        <div class="editor-layout">
+            <div class="toolbar">
+                <div class="toolbar-title">节点工具栏</div>
+                <div class="node-palette">
+                    <div class="palette-item start-end" draggable="true" data-type="start-end">
+                        开始/结束
+                    </div>
+                    <div class="palette-item process" draggable="true" data-type="process">
+                        流程节点
+                    </div>
+                    <div class="palette-item decision" draggable="true" data-type="decision">
+                        判断节点
+                    </div>
+                </div>
+
+                <div class="instructions">
+                    <div class="instructions-title">使用说明</div>
+                    <ul>
+                        <li>拖动左侧节点到画布</li>
+                        <li>点击节点可编辑文本</li>
+                        <li>按住Shift点击连接节点</li>
+                        <li>点击×删除节点</li>
+                    </ul>
+                </div>
+            </div>
+
+            <div>
+                <div class="canvas-wrapper">
+                    <svg class="canvas" id="canvas">
+                        <defs>
+                            <marker id="arrowhead" markerWidth="10" markerHeight="10"
+                                    refX="9" refY="3" orient="auto">
+                                <polygon points="0 0, 10 3, 0 6" fill="#7f8c8d" />
+                            </marker>
+                        </defs>
+                        <g id="connections"></g>
+                        <g id="nodes"></g>
+                    </svg>
+                    <div class="info-panel">
+                        <div class="info-item">
+                            <div class="info-label">节点数量</div>
+                            <div class="info-value" id="nodeCount">0</div>
+                        </div>
+                        <div class="info-item">
+                            <div class="info-label">连接数量</div>
+                            <div class="info-value" id="connectionCount">0</div>
+                        </div>
+                        <div class="info-item">
+                            <div class="info-label">选中节点</div>
+                            <div class="info-value" id="selectedNode">-</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        class FlowchartEditor {
+            constructor() {
+                this.nodes = [];
+                this.connections = [];
+                this.selectedNode = null;
+                this.connectMode = false;
+                this.connectFrom = null;
+                this.draggedNode = null;
+                this.nodeIdCounter = 0;
+
+                this.canvas = document.getElementById('canvas');
+                this.nodesGroup = document.getElementById('nodes');
+                this.connectionsGroup = document.getElementById('connections');
+
+                this.initEventListeners();
+            }
+
+            initEventListeners() {
+                // Drag from palette
+                document.querySelectorAll('.palette-item').forEach(item => {
+                    item.addEventListener('dragstart', (e) => {
+                        e.dataTransfer.setData('nodeType', e.target.dataset.type);
+                    });
+                });
+
+                // Drop on canvas
+                this.canvas.addEventListener('dragover', (e) => e.preventDefault());
+                this.canvas.addEventListener('drop', (e) => this.handleDrop(e));
+
+                // Canvas click
+                this.canvas.addEventListener('click', (e) => {
+                    if (e.target === this.canvas) {
+                        this.deselectAll();
+                    }
+                });
+
+                // Keyboard shortcuts
+                document.addEventListener('keydown', (e) => {
+                    if (e.key === 'Delete' && this.selectedNode) {
+                        this.deleteNode(this.selectedNode);
+                    } else if (e.key === 'Shift') {
+                        this.connectMode = true;
+                    }
+                });
+
+                document.addEventListener('keyup', (e) => {
+                    if (e.key === 'Shift') {
+                        this.connectMode = false;
+                        this.connectFrom = null;
+                    }
+                });
+
+                // Clear button
+                document.getElementById('clearBtn').addEventListener('click', () => {
+                    if (confirm('确定要清空画布吗？')) {
+                        this.clear();
+                    }
+                });
+
+                // Export button
+                document.getElementById('exportBtn').addEventListener('click', () => this.exportJSON());
+            }
+
+            handleDrop(e) {
+                e.preventDefault();
+                const type = e.dataTransfer.getData('nodeType');
+                const rect = this.canvas.getBoundingClientRect();
+                const x = e.clientX - rect.left;
+                const y = e.clientY - rect.top;
+                this.createNode(type, x, y);
+            }
+
+            createNode(type, x, y) {
+                const node = {
+                    id: this.nodeIdCounter++,
+                    type: type,
+                    x: x,
+                    y: y,
+                    width: type === 'decision' ? 120 : 140,
+                    height: type === 'decision' ? 80 : 60,
+                    text: this.getDefaultText(type)
+                };
+
+                this.nodes.push(node);
+                this.renderNode(node);
+                this.updateStats();
+            }
+
+            getDefaultText(type) {
+                switch(type) {
+                    case 'start-end': return '开始';
+                    case 'process': return '流程';
+                    case 'decision': return '判断?';
+                    default: return '节点';
+                }
+            }
+
+            renderNode(node) {
+                const g = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+                g.classList.add('node');
+                g.dataset.id = node.id;
+
+                let shape;
+                if (node.type === 'start-end') {
+                    shape = document.createElementNS('http://www.w3.org/2000/svg', 'rect');
+                    shape.setAttribute('x', node.x - node.width/2);
+                    shape.setAttribute('y', node.y - node.height/2);
+                    shape.setAttribute('width', node.width);
+                    shape.setAttribute('height', node.height);
+                    shape.setAttribute('rx', node.height/2);
+                    shape.setAttribute('fill', '#2ecc71');
+                } else if (node.type === 'process') {
+                    shape = document.createElementNS('http://www.w3.org/2000/svg', 'rect');
+                    shape.setAttribute('x', node.x - node.width/2);
+                    shape.setAttribute('y', node.y - node.height/2);
+                    shape.setAttribute('width', node.width);
+                    shape.setAttribute('height', node.height);
+                    shape.setAttribute('rx', 5);
+                    shape.setAttribute('fill', '#3498db');
+                } else if (node.type === 'decision') {
+                    shape = document.createElementNS('http://www.w3.org/2000/svg', 'polygon');
+                    const points = [
+                        `${node.x},${node.y - node.height/2}`,
+                        `${node.x + node.width/2},${node.y}`,
+                        `${node.x},${node.y + node.height/2}`,
+                        `${node.x - node.width/2},${node.y}`
+                    ].join(' ');
+                    shape.setAttribute('points', points);
+                    shape.setAttribute('fill', '#f39c12');
+                }
+
+                shape.classList.add('node-rect');
+
+                const text = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+                text.setAttribute('x', node.x);
+                text.setAttribute('y', node.y);
+                text.classList.add('node-text');
+                text.textContent = node.text;
+
+                // Delete button
+                const deleteBtn = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+                deleteBtn.classList.add('delete-btn');
+                deleteBtn.style.cursor = 'pointer';
+
+                const deleteCircle = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+                deleteCircle.setAttribute('cx', node.x + node.width/2 - 10);
+                deleteCircle.setAttribute('cy', node.y - node.height/2 + 10);
+                deleteCircle.setAttribute('r', 12);
+                deleteCircle.setAttribute('fill', '#e74c3c');
+
+                const deleteX = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+                deleteX.setAttribute('x', node.x + node.width/2 - 10);
+                deleteX.setAttribute('y', node.y - node.height/2 + 10);
+                deleteX.setAttribute('text-anchor', 'middle');
+                deleteX.setAttribute('dominant-baseline', 'middle');
+                deleteX.setAttribute('fill', 'white');
+                deleteX.setAttribute('font-weight', 'bold');
+                deleteX.textContent = '×';
+
+                deleteBtn.appendChild(deleteCircle);
+                deleteBtn.appendChild(deleteX);
+
+                g.appendChild(shape);
+                g.appendChild(text);
+                g.appendChild(deleteBtn);
+
+                // Events
+                let isDragging = false;
+                let startX, startY;
+
+                g.addEventListener('mousedown', (e) => {
+                    if (e.target.closest('.delete-btn')) {
+                        this.deleteNode(node.id);
+                        return;
+                    }
+
+                    if (this.connectMode) {
+                        if (!this.connectFrom) {
+                            this.connectFrom = node.id;
+                            this.selectNode(node.id);
+                        } else {
+                            this.createConnection(this.connectFrom, node.id);
+                            this.connectFrom = null;
+                            this.deselectAll();
+                        }
+                        return;
+                    }
+
+                    isDragging = true;
+                    startX = e.clientX - node.x;
+                    startY = e.clientY - node.y;
+                    this.selectNode(node.id);
+                });
+
+                const mousemove = (e) => {
+                    if (!isDragging) return;
+                    const rect = this.canvas.getBoundingClientRect();
+                    node.x = e.clientX - rect.left - startX;
+                    node.y = e.clientY - rect.top - startY;
+                    this.updateNodePosition(node);
+                };
+
+                const mouseup = () => {
+                    isDragging = false;
+                };
+
+                document.addEventListener('mousemove', mousemove);
+                document.addEventListener('mouseup', mouseup);
+
+                text.addEventListener('dblclick', () => {
+                    const newText = prompt('编辑节点文本:', node.text);
+                    if (newText !== null) {
+                        node.text = newText;
+                        text.textContent = newText;
+                    }
+                });
+
+                this.nodesGroup.appendChild(g);
+            }
+
+            updateNodePosition(node) {
+                const g = this.nodesGroup.querySelector(`[data-id="${node.id}"]`);
+                const shape = g.querySelector('.node-rect');
+                const text = g.querySelector('.node-text');
+                const deleteBtn = g.querySelector('.delete-btn');
+
+                if (node.type === 'start-end' || node.type === 'process') {
+                    shape.setAttribute('x', node.x - node.width/2);
+                    shape.setAttribute('y', node.y - node.height/2);
+                } else if (node.type === 'decision') {
+                    const points = [
+                        `${node.x},${node.y - node.height/2}`,
+                        `${node.x + node.width/2},${node.y}`,
+                        `${node.x},${node.y + node.height/2}`,
+                        `${node.x - node.width/2},${node.y}`
+                    ].join(' ');
+                    shape.setAttribute('points', points);
+                }
+
+                text.setAttribute('x', node.x);
+                text.setAttribute('y', node.y);
+
+                deleteBtn.querySelector('circle').setAttribute('cx', node.x + node.width/2 - 10);
+                deleteBtn.querySelector('circle').setAttribute('cy', node.y - node.height/2 + 10);
+                deleteBtn.querySelector('text').setAttribute('x', node.x + node.width/2 - 10);
+                deleteBtn.querySelector('text').setAttribute('y', node.y - node.height/2 + 10);
+
+                this.updateConnections(node.id);
+            }
+
+            createConnection(fromId, toId) {
+                if (fromId === toId) return;
+
+                // Check if connection already exists
+                if (this.connections.some(c => c.from === fromId && c.to === toId)) {
+                    return;
+                }
+
+                const connection = { from: fromId, to: toId };
+                this.connections.push(connection);
+                this.renderConnection(connection);
+                this.updateStats();
+            }
+
+            renderConnection(connection) {
+                const fromNode = this.nodes.find(n => n.id === connection.from);
+                const toNode = this.nodes.find(n => n.id === connection.to);
+
+                const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+                path.classList.add('connection');
+                path.dataset.from = connection.from;
+                path.dataset.to = connection.to;
+
+                this.updateConnectionPath(path, fromNode, toNode);
+
+                path.addEventListener('click', () => {
+                    if (confirm('删除此连接？')) {
+                        this.connections = this.connections.filter(
+                            c => !(c.from === connection.from && c.to === connection.to)
+                        );
+                        path.remove();
+                        this.updateStats();
+                    }
+                });
+
+                this.connectionsGroup.appendChild(path);
+            }
+
+            updateConnectionPath(path, fromNode, toNode) {
+                const d = `M ${fromNode.x} ${fromNode.y} L ${toNode.x} ${toNode.y}`;
+                path.setAttribute('d', d);
+            }
+
+            updateConnections(nodeId) {
+                this.connections.forEach(conn => {
+                    if (conn.from === nodeId || conn.to === nodeId) {
+                        const path = this.connectionsGroup.querySelector(
+                            `[data-from="${conn.from}"][data-to="${conn.to}"]`
+                        );
+                        const fromNode = this.nodes.find(n => n.id === conn.from);
+                        const toNode = this.nodes.find(n => n.id === conn.to);
+                        if (path && fromNode && toNode) {
+                            this.updateConnectionPath(path, fromNode, toNode);
+                        }
+                    }
+                });
+            }
+
+            selectNode(id) {
+                this.deselectAll();
+                this.selectedNode = id;
+                const g = this.nodesGroup.querySelector(`[data-id="${id}"]`);
+                if (g) g.classList.add('selected');
+
+                const node = this.nodes.find(n => n.id === id);
+                document.getElementById('selectedNode').textContent = node ? node.text : '-';
+            }
+
+            deselectAll() {
+                this.selectedNode = null;
+                this.nodesGroup.querySelectorAll('.node').forEach(n => n.classList.remove('selected'));
+                document.getElementById('selectedNode').textContent = '-';
+            }
+
+            deleteNode(id) {
+                this.nodes = this.nodes.filter(n => n.id !== id);
+                this.connections = this.connections.filter(c => c.from !== id && c.to !== id);
+
+                const g = this.nodesGroup.querySelector(`[data-id="${id}"]`);
+                if (g) g.remove();
+
+                this.connectionsGroup.querySelectorAll('.connection').forEach(path => {
+                    if (path.dataset.from == id || path.dataset.to == id) {
+                        path.remove();
+                    }
+                });
+
+                this.updateStats();
+                if (this.selectedNode === id) {
+                    this.deselectAll();
+                }
+            }
+
+            clear() {
+                this.nodes = [];
+                this.connections = [];
+                this.nodesGroup.innerHTML = '';
+                this.connectionsGroup.innerHTML = '';
+                this.updateStats();
+                this.deselectAll();
+            }
+
+            updateStats() {
+                document.getElementById('nodeCount').textContent = this.nodes.length;
+                document.getElementById('connectionCount').textContent = this.connections.length;
+            }
+
+            exportJSON() {
+                const data = {
+                    nodes: this.nodes,
+                    connections: this.connections
+                };
+                const json = JSON.stringify(data, null, 2);
+                const blob = new Blob([json], { type: 'application/json' });
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = 'flowchart.json';
+                a.click();
+                URL.revokeObjectURL(url);
+            }
+        }
+
+        // Initialize editor
+        const editor = new FlowchartEditor();
+    </script>
+</body>
+</html>

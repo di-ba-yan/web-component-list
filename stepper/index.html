@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>步骤条 - Stepper</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); min-height: 100vh; padding: 20px; }
+        .container { max-width: 1000px; margin: 0 auto; }
+        .header { text-align: center; color: white; margin-bottom: 30px; }
+        .title { font-size: clamp(1.8rem, 5vw, 2.5rem); font-weight: 700; margin-bottom: 10px; }
+        .section { background: white; border-radius: 15px; padding: 40px; margin-bottom: 20px; box-shadow: 0 10px 40px rgba(0, 0, 0, 0.2); }
+        .stepper { display: flex; justify-content: space-between; position: relative; margin: 40px 0; }
+        .step { flex: 1; display: flex; flex-direction: column; align-items: center; position: relative; }
+        .step-number { width: 50px; height: 50px; border-radius: 50%; background: #e0e0e0; color: #999; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 1.2rem; z-index: 2; position: relative; transition: all 0.3s ease; }
+        .step.active .step-number { background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; }
+        .step.completed .step-number { background: #2ecc71; color: white; }
+        .step.completed .step-number::after { content: '✓'; }
+        .step-label { margin-top: 10px; font-size: 0.9rem; color: #7f8c8d; font-weight: 600; text-align: center; }
+        .step.active .step-label { color: #667eea; }
+        .step-line { position: absolute; top: 25px; left: 50%; width: 100%; height: 3px; background: #e0e0e0; z-index: 1; }
+        .step:last-child .step-line { display: none; }
+        .step.completed .step-line { background: #2ecc71; }
+        .controls { display: flex; gap: 15px; justify-content: center; margin-top: 30px; }
+        .btn { padding: 12px 30px; border: none; border-radius: 8px; font-weight: 600; cursor: pointer; transition: all 0.3s ease; }
+        .btn-primary { background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; }
+        .btn-secondary { background: #e0e0e0; color: #555; }
+        .btn:hover { transform: translateY(-2px); }
+        .btn:disabled { opacity: 0.5; cursor: not-allowed; transform: none; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1 class="title">📊 步骤条</h1>
+            <p style="opacity: 0.9;">清晰的流程进度指示器</p>
+        </div>
+        <div class="section">
+            <div class="stepper" id="stepper">
+                <div class="step completed">
+                    <div class="step-number">1</div>
+                    <div class="step-label">填写信息</div>
+                    <div class="step-line"></div>
+                </div>
+                <div class="step completed">
+                    <div class="step-number">2</div>
+                    <div class="step-label">确认资料</div>
+                    <div class="step-line"></div>
+                </div>
+                <div class="step active">
+                    <div class="step-number">3</div>
+                    <div class="step-label">提交审核</div>
+                    <div class="step-line"></div>
+                </div>
+                <div class="step">
+                    <div class="step-number">4</div>
+                    <div class="step-label">完成</div>
+                    <div class="step-line"></div>
+                </div>
+            </div>
+            <div class="controls">
+                <button class="btn btn-secondary" id="prevBtn">上一步</button>
+                <button class="btn btn-primary" id="nextBtn">下一步</button>
+            </div>
+        </div>
+    </div>
+    <script>
+        let currentStep = 2;
+        const steps = document.querySelectorAll('.step');
+        const prevBtn = document.getElementById('prevBtn');
+        const nextBtn = document.getElementById('nextBtn');
+
+        function updateStepper() {
+            steps.forEach((step, index) => {
+                step.classList.remove('active', 'completed');
+                if (index < currentStep) step.classList.add('completed');
+                else if (index === currentStep) step.classList.add('active');
+            });
+            prevBtn.disabled = currentStep === 0;
+            nextBtn.disabled = currentStep === steps.length - 1;
+            if (currentStep === steps.length - 1) nextBtn.textContent = '完成';
+            else nextBtn.textContent = '下一步';
+        }
+
+        prevBtn.addEventListener('click', () => {
+            if (currentStep > 0) {
+                currentStep--;
+                updateStepper();
+            }
+        });
+
+        nextBtn.addEventListener('click', () => {
+            if (currentStep < steps.length - 1) {
+                currentStep++;
+                updateStepper();
+            } else {
+                alert('流程已完成！');
+            }
+        });
+
+        updateStepper();
+    </script>
+</body>
+</html>

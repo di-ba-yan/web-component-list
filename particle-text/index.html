@@ -1,0 +1,258 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>粒子文字 - Particle Text</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            margin: 0;
+            overflow: hidden;
+            background: #000;
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+        }
+        canvas {
+            display: block;
+            background: linear-gradient(135deg, #0a0a0a 0%, #1a1a2e 100%);
+        }
+        .controls {
+            position: fixed;
+            top: 30px;
+            left: 50%;
+            transform: translateX(-50%);
+            text-align: center;
+            z-index: 10;
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(10px);
+            padding: 20px 30px;
+            border-radius: 20px;
+        }
+        .title {
+            font-size: 2rem;
+            font-weight: 700;
+            color: white;
+            margin-bottom: 15px;
+            text-shadow: 0 0 20px rgba(102, 126, 234, 0.8);
+        }
+        .input-group {
+            display: flex;
+            gap: 10px;
+            align-items: center;
+        }
+        .text-input {
+            padding: 10px 20px;
+            border: 2px solid rgba(255, 255, 255, 0.3);
+            border-radius: 50px;
+            background: rgba(255, 255, 255, 0.1);
+            color: white;
+            font-size: 1rem;
+            outline: none;
+            min-width: 300px;
+        }
+        .text-input::placeholder {
+            color: rgba(255, 255, 255, 0.5);
+        }
+        .btn {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            padding: 10px 25px;
+            font-size: 1rem;
+            font-weight: 600;
+            border-radius: 50px;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 15px rgba(102, 126, 234, 0.6);
+        }
+        .info {
+            margin-top: 15px;
+            color: rgba(255, 255, 255, 0.7);
+            font-size: 0.9rem;
+        }
+    </style>
+</head>
+<body>
+    <canvas id="canvas"></canvas>
+    <div class="controls">
+        <h1 class="title">✨ 粒子文字</h1>
+        <div class="input-group">
+            <input type="text" class="text-input" id="textInput" placeholder="输入文字..." maxlength="20" value="HELLO">
+            <button class="btn" onclick="particleText.setText()">生成</button>
+        </div>
+        <div class="info">移动鼠标与粒子互动</div>
+    </div>
+
+    <script>
+        class Particle {
+            constructor(x, y, targetX, targetY) {
+                this.x = Math.random() * window.innerWidth;
+                this.y = Math.random() * window.innerHeight;
+                this.targetX = targetX;
+                this.targetY = targetY;
+                this.size = Math.random() * 2 + 1;
+                this.speedX = 0;
+                this.speedY = 0;
+                this.color = `hsl(${Math.random() * 60 + 200}, 100%, 70%)`;
+            }
+
+            update(mouse) {
+                const dx = this.targetX - this.x;
+                const dy = this.targetY - this.y;
+
+                // 鼠标排斥效果
+                if (mouse.x !== null) {
+                    const mouseDx = this.x - mouse.x;
+                    const mouseDy = this.y - mouse.y;
+                    const mouseDistance = Math.sqrt(mouseDx * mouseDx + mouseDy * mouseDy);
+
+                    if (mouseDistance < mouse.radius) {
+                        const angle = Math.atan2(mouseDy, mouseDx);
+                        const force = (mouse.radius - mouseDistance) / mouse.radius;
+                        this.speedX += Math.cos(angle) * force * 5;
+                        this.speedY += Math.sin(angle) * force * 5;
+                    }
+                }
+
+                // 向目标位置移动
+                this.speedX += dx * 0.02;
+                this.speedY += dy * 0.02;
+
+                // 摩擦力
+                this.speedX *= 0.9;
+                this.speedY *= 0.9;
+
+                this.x += this.speedX;
+                this.y += this.speedY;
+            }
+
+            draw(ctx) {
+                ctx.beginPath();
+                ctx.arc(this.x, this.y, this.size, 0, Math.PI * 2);
+                ctx.fillStyle = this.color;
+                ctx.shadowBlur = 10;
+                ctx.shadowColor = this.color;
+                ctx.fill();
+                ctx.shadowBlur = 0;
+            }
+        }
+
+        class ParticleText {
+            constructor() {
+                this.canvas = document.getElementById('canvas');
+                this.ctx = this.canvas.getContext('2d');
+                this.canvas.width = window.innerWidth;
+                this.canvas.height = window.innerHeight;
+
+                this.particles = [];
+                this.mouse = {
+                    x: null,
+                    y: null,
+                    radius: 100
+                };
+
+                this.init();
+            }
+
+            init() {
+                this.setText('HELLO');
+
+                window.addEventListener('resize', () => {
+                    this.canvas.width = window.innerWidth;
+                    this.canvas.height = window.innerHeight;
+                    this.setText();
+                });
+
+                window.addEventListener('mousemove', (e) => {
+                    this.mouse.x = e.x;
+                    this.mouse.y = e.y;
+                });
+
+                window.addEventListener('mouseout', () => {
+                    this.mouse.x = null;
+                    this.mouse.y = null;
+                });
+
+                this.animate();
+            }
+
+            setText(customText) {
+                const text = customText || document.getElementById('textInput').value || 'HELLO';
+
+                // 清空画布以获取文字像素
+                this.ctx.clearRect(0, 0, this.canvas.width, this.canvas.height);
+
+                // 设置文字样式
+                const fontSize = Math.min(this.canvas.width / text.length * 1.2, 150);
+                this.ctx.font = `bold ${fontSize}px Arial`;
+                this.ctx.fillStyle = 'white';
+                this.ctx.textAlign = 'center';
+                this.ctx.textBaseline = 'middle';
+
+                // 绘制文字
+                const centerX = this.canvas.width / 2;
+                const centerY = this.canvas.height / 2;
+                this.ctx.fillText(text, centerX, centerY);
+
+                // 获取像素数据
+                const imageData = this.ctx.getImageData(0, 0, this.canvas.width, this.canvas.height);
+                const pixels = imageData.data;
+
+                // 清空粒子数组
+                this.particles = [];
+
+                // 采样间隔
+                const gap = 4;
+
+                // 从像素创建粒子
+                for (let y = 0; y < this.canvas.height; y += gap) {
+                    for (let x = 0; x < this.canvas.width; x += gap) {
+                        const index = (y * this.canvas.width + x) * 4;
+                        const alpha = pixels[index + 3];
+
+                        if (alpha > 128) {
+                            this.particles.push(new Particle(x, y, x, y));
+                        }
+                    }
+                }
+            }
+
+            animate() {
+                this.ctx.fillStyle = 'rgba(0, 0, 0, 0.05)';
+                this.ctx.fillRect(0, 0, this.canvas.width, this.canvas.height);
+
+                this.particles.forEach(particle => {
+                    particle.update(this.mouse);
+                    particle.draw(this.ctx);
+                });
+
+                // 绘制连接线
+                this.particles.forEach((particle, i) => {
+                    for (let j = i + 1; j < this.particles.length; j += 50) {
+                        const other = this.particles[j];
+                        const dx = particle.x - other.x;
+                        const dy = particle.y - other.y;
+                        const distance = Math.sqrt(dx * dx + dy * dy);
+
+                        if (distance < 50) {
+                            this.ctx.beginPath();
+                            this.ctx.strokeStyle = `rgba(102, 126, 234, ${1 - distance / 50})`;
+                            this.ctx.lineWidth = 0.5;
+                            this.ctx.moveTo(particle.x, particle.y);
+                            this.ctx.lineTo(other.x, other.y);
+                            this.ctx.stroke();
+                        }
+                    }
+                });
+
+                requestAnimationFrame(() => this.animate());
+            }
+        }
+
+        const particleText = new ParticleText();
+    </script>
+</body>
+</html>

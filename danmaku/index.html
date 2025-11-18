@@ -1,0 +1,415 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>弹幕系统 - Danmaku System</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: #1a1a2e;
+            min-height: 100vh;
+            padding: 20px;
+        }
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+        .header {
+            text-align: center;
+            color: white;
+            margin-bottom: 30px;
+        }
+        .title {
+            font-size: clamp(2rem, 5vw, 3rem);
+            font-weight: 700;
+            margin-bottom: 10px;
+        }
+        .subtitle {
+            font-size: 1.1rem;
+            opacity: 0.9;
+        }
+        .danmaku-stage {
+            position: relative;
+            width: 100%;
+            height: 500px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            border-radius: 20px;
+            overflow: hidden;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.5);
+        }
+        .danmaku-item {
+            position: absolute;
+            white-space: nowrap;
+            font-weight: 600;
+            padding: 6px 12px;
+            border-radius: 20px;
+            backdrop-filter: blur(5px);
+            animation: scrollDanmaku linear;
+            cursor: pointer;
+            transition: transform 0.2s ease;
+        }
+        .danmaku-item:hover {
+            transform: scale(1.1);
+            z-index: 100;
+        }
+        @keyframes scrollDanmaku {
+            from { transform: translateX(0); }
+            to { transform: translateX(-100vw); }
+        }
+        .input-container {
+            margin-top: 20px;
+            background: white;
+            border-radius: 15px;
+            padding: 20px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
+        }
+        .input-row {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 15px;
+        }
+        .danmaku-input {
+            flex: 1;
+            padding: 12px 20px;
+            border: 2px solid #e0e0e0;
+            border-radius: 10px;
+            font-size: 1rem;
+            outline: none;
+            transition: all 0.3s ease;
+        }
+        .danmaku-input:focus {
+            border-color: #667eea;
+            box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+        }
+        .send-btn {
+            padding: 12px 30px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            border-radius: 10px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+        .send-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.4);
+        }
+        .controls {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+        }
+        .control-group {
+            display: flex;
+            flex-direction: column;
+        }
+        .control-label {
+            font-size: 0.9rem;
+            font-weight: 600;
+            margin-bottom: 8px;
+            color: #333;
+        }
+        .control-input {
+            padding: 8px 12px;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            outline: none;
+            transition: border-color 0.3s ease;
+        }
+        .control-input:focus {
+            border-color: #667eea;
+        }
+        .color-options {
+            display: flex;
+            gap: 10px;
+        }
+        .color-btn {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            border: 3px solid transparent;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+        .color-btn:hover,
+        .color-btn.active {
+            transform: scale(1.2);
+            border-color: white;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
+        }
+        .stats {
+            margin-top: 20px;
+            display: flex;
+            justify-content: center;
+            gap: 20px;
+        }
+        .stat-item {
+            background: rgba(255, 255, 255, 0.1);
+            padding: 15px 25px;
+            border-radius: 10px;
+            text-align: center;
+            color: white;
+        }
+        .stat-number {
+            font-size: 2rem;
+            font-weight: 700;
+            margin-bottom: 5px;
+        }
+        .stat-label {
+            font-size: 0.9rem;
+            opacity: 0.9;
+        }
+        .preset-messages {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin-top: 15px;
+        }
+        .preset-btn {
+            padding: 8px 16px;
+            background: #f0f0f0;
+            border: none;
+            border-radius: 20px;
+            cursor: pointer;
+            font-size: 0.9rem;
+            transition: all 0.3s ease;
+        }
+        .preset-btn:hover {
+            background: #667eea;
+            color: white;
+            transform: translateY(-2px);
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1 class="title">💬 弹幕系统</h1>
+            <p class="subtitle">实时滚动弹幕，支持自定义颜色和速度</p>
+        </div>
+
+        <div class="danmaku-stage" id="danmakuStage"></div>
+
+        <div class="stats">
+            <div class="stat-item">
+                <div class="stat-number" id="totalCount">0</div>
+                <div class="stat-label">总弹幕数</div>
+            </div>
+            <div class="stat-item">
+                <div class="stat-number" id="activeCount">0</div>
+                <div class="stat-label">屏幕上</div>
+            </div>
+        </div>
+
+        <div class="input-container">
+            <div class="input-row">
+                <input
+                    type="text"
+                    class="danmaku-input"
+                    id="danmakuInput"
+                    placeholder="输入弹幕内容..."
+                    maxlength="50"
+                >
+                <button class="send-btn" id="sendBtn">发送</button>
+            </div>
+
+            <div class="controls">
+                <div class="control-group">
+                    <span class="control-label">字体大小</span>
+                    <input
+                        type="range"
+                        class="control-input"
+                        id="fontSize"
+                        min="12"
+                        max="40"
+                        value="20"
+                    >
+                </div>
+                <div class="control-group">
+                    <span class="control-label">滚动速度</span>
+                    <input
+                        type="range"
+                        class="control-input"
+                        id="speed"
+                        min="5"
+                        max="30"
+                        value="12"
+                    >
+                </div>
+                <div class="control-group">
+                    <span class="control-label">弹幕颜色</span>
+                    <div class="color-options">
+                        <div class="color-btn active" style="background: white;" data-color="white"></div>
+                        <div class="color-btn" style="background: #ff6b6b;" data-color="#ff6b6b"></div>
+                        <div class="color-btn" style="background: #4ecdc4;" data-color="#4ecdc4"></div>
+                        <div class="color-btn" style="background: #ffe66d;" data-color="#ffe66d"></div>
+                        <div class="color-btn" style="background: #a8e6cf;" data-color="#a8e6cf"></div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="preset-messages">
+                <button class="preset-btn" data-msg="666">666</button>
+                <button class="preset-btn" data-msg="哈哈哈哈">哈哈哈哈</button>
+                <button class="preset-btn" data-msg="太强了！">太强了！</button>
+                <button class="preset-btn" data-msg="学到了">学到了</button>
+                <button class="preset-btn" data-msg="awsl">awsl</button>
+                <button class="preset-btn" data-msg="前方高能">前方高能</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        class DanmakuSystem {
+            constructor() {
+                this.stage = document.getElementById('danmakuStage');
+                this.totalCount = 0;
+                this.activeCount = 0;
+                this.fontSize = 20;
+                this.speed = 12;
+                this.color = 'white';
+                this.tracks = [];
+                this.trackHeight = 40;
+
+                this.initTracks();
+                this.setupEvents();
+                this.startAutoGenerate();
+            }
+
+            initTracks() {
+                const stageHeight = this.stage.offsetHeight;
+                const trackCount = Math.floor(stageHeight / this.trackHeight);
+                this.tracks = Array(trackCount).fill(0);
+            }
+
+            findAvailableTrack() {
+                const currentTime = Date.now();
+                for (let i = 0; i < this.tracks.length; i++) {
+                    if (currentTime - this.tracks[i] > 1000) {
+                        return i;
+                    }
+                }
+                return Math.floor(Math.random() * this.tracks.length);
+            }
+
+            send(text, customColor = null, customSize = null, customSpeed = null) {
+                if (!text.trim()) return;
+
+                const track = this.findAvailableTrack();
+                this.tracks[track] = Date.now();
+
+                const danmaku = document.createElement('div');
+                danmaku.className = 'danmaku-item';
+                danmaku.textContent = text;
+                danmaku.style.fontSize = (customSize || this.fontSize) + 'px';
+                danmaku.style.color = customColor || this.color;
+                danmaku.style.backgroundColor = 'rgba(0, 0, 0, 0.5)';
+                danmaku.style.top = (track * this.trackHeight + 10) + 'px';
+                danmaku.style.right = '-200px';
+
+                const duration = customSpeed || this.speed;
+                danmaku.style.animationDuration = duration + 's';
+
+                this.stage.appendChild(danmaku);
+
+                this.totalCount++;
+                this.activeCount++;
+                this.updateStats();
+
+                // 动画结束后移除元素
+                danmaku.addEventListener('animationend', () => {
+                    danmaku.remove();
+                    this.activeCount--;
+                    this.updateStats();
+                });
+
+                // 点击弹幕可以删除
+                danmaku.addEventListener('click', () => {
+                    danmaku.remove();
+                    this.activeCount--;
+                    this.updateStats();
+                });
+            }
+
+            updateStats() {
+                document.getElementById('totalCount').textContent = this.totalCount;
+                document.getElementById('activeCount').textContent = this.activeCount;
+            }
+
+            setupEvents() {
+                const input = document.getElementById('danmakuInput');
+                const sendBtn = document.getElementById('sendBtn');
+
+                sendBtn.addEventListener('click', () => {
+                    this.send(input.value);
+                    input.value = '';
+                });
+
+                input.addEventListener('keypress', (e) => {
+                    if (e.key === 'Enter') {
+                        this.send(input.value);
+                        input.value = '';
+                    }
+                });
+
+                // 字体大小
+                document.getElementById('fontSize').addEventListener('input', (e) => {
+                    this.fontSize = parseInt(e.target.value);
+                });
+
+                // 速度
+                document.getElementById('speed').addEventListener('input', (e) => {
+                    this.speed = parseInt(e.target.value);
+                });
+
+                // 颜色选择
+                document.querySelectorAll('.color-btn').forEach(btn => {
+                    btn.addEventListener('click', () => {
+                        document.querySelectorAll('.color-btn').forEach(b => b.classList.remove('active'));
+                        btn.classList.add('active');
+                        this.color = btn.dataset.color;
+                    });
+                });
+
+                // 预设消息
+                document.querySelectorAll('.preset-btn').forEach(btn => {
+                    btn.addEventListener('click', () => {
+                        this.send(btn.dataset.msg);
+                    });
+                });
+            }
+
+            startAutoGenerate() {
+                const messages = [
+                    '欢迎来到弹幕系统！',
+                    '这是一条测试弹幕',
+                    '试试发送你的弹幕吧',
+                    '点击弹幕可以删除哦',
+                    '666666',
+                    '前排围观',
+                    '学习使我快乐',
+                    '代码写得真棒！'
+                ];
+
+                const colors = ['white', '#ff6b6b', '#4ecdc4', '#ffe66d', '#a8e6cf'];
+
+                setInterval(() => {
+                    if (this.activeCount < 20) {
+                        const msg = messages[Math.floor(Math.random() * messages.length)];
+                        const color = colors[Math.floor(Math.random() * colors.length)];
+                        const size = Math.floor(Math.random() * 10) + 16;
+                        const speed = Math.floor(Math.random() * 10) + 8;
+                        this.send(msg, color, size, speed);
+                    }
+                }, 2000);
+            }
+        }
+
+        // 初始化
+        const danmaku = new DanmakuSystem();
+    </script>
+</body>
+</html>

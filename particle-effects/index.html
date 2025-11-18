@@ -1,0 +1,390 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>粒子动效 - Particle Effects</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+            background: #1a1a2e;
+            min-height: 100vh;
+            padding: 20px;
+            overflow: hidden;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            position: relative;
+            z-index: 1;
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 30px;
+            padding: 30px;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 15px;
+            backdrop-filter: blur(10px);
+        }
+
+        .title {
+            font-size: clamp(1.8rem, 5vw, 2.5rem);
+            font-weight: 700;
+            color: white;
+            margin-bottom: 10px;
+            text-shadow: 0 0 20px rgba(255, 255, 255, 0.5);
+        }
+
+        .subtitle {
+            color: rgba(255, 255, 255, 0.7);
+            font-size: clamp(0.9rem, 2vw, 1.1rem);
+        }
+
+        .controls {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+            margin-bottom: 30px;
+        }
+
+        .effect-btn {
+            padding: 20px;
+            background: linear-gradient(135deg, rgba(255, 255, 255, 0.1) 0%, rgba(255, 255, 255, 0.05) 100%);
+            border: 2px solid rgba(255, 255, 255, 0.2);
+            border-radius: 12px;
+            color: white;
+            font-size: 1.1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            backdrop-filter: blur(10px);
+        }
+
+        .effect-btn:hover {
+            background: linear-gradient(135deg, rgba(255, 255, 255, 0.2) 0%, rgba(255, 255, 255, 0.1) 100%);
+            border-color: rgba(255, 255, 255, 0.4);
+            transform: translateY(-3px);
+            box-shadow: 0 10px 30px rgba(255, 255, 255, 0.2);
+        }
+
+        .effect-btn:active {
+            transform: translateY(0);
+        }
+
+        .icon {
+            font-size: 2rem;
+            display: block;
+            margin-bottom: 8px;
+        }
+
+        #canvas {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 0;
+        }
+
+        .stats {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 15px;
+            padding: 20px;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 12px;
+            backdrop-filter: blur(10px);
+        }
+
+        .stat-item {
+            text-align: center;
+        }
+
+        .stat-label {
+            color: rgba(255, 255, 255, 0.7);
+            font-size: 0.85rem;
+            margin-bottom: 5px;
+        }
+
+        .stat-value {
+            color: white;
+            font-size: 1.5rem;
+            font-weight: 700;
+        }
+
+        @media (max-width: 768px) {
+            .controls {
+                grid-template-columns: repeat(2, 1fr);
+            }
+        }
+    </style>
+</head>
+<body>
+    <canvas id="canvas"></canvas>
+
+    <div class="container">
+        <div class="header">
+            <h1 class="title">✨ 粒子动效</h1>
+            <p class="subtitle">点击按钮触发各种粒子特效</p>
+        </div>
+
+        <div class="controls">
+            <button class="effect-btn" onclick="effects.like()">
+                <span class="icon">❤️</span>
+                点赞效果
+            </button>
+            <button class="effect-btn" onclick="effects.redPacketRain()">
+                <span class="icon">🧧</span>
+                红包雨
+            </button>
+            <button class="effect-btn" onclick="effects.fireworks()">
+                <span class="icon">🎆</span>
+                烟花效果
+            </button>
+            <button class="effect-btn" onclick="effects.confetti()">
+                <span class="icon">🎉</span>
+                五彩纸屑
+            </button>
+            <button class="effect-btn" onclick="effects.stars()">
+                <span class="icon">⭐</span>
+                星星闪烁
+            </button>
+            <button class="effect-btn" onclick="effects.snow()">
+                <span class="icon">❄️</span>
+                飘雪效果
+            </button>
+        </div>
+
+        <div class="stats">
+            <div class="stat-item">
+                <div class="stat-label">活跃粒子</div>
+                <div class="stat-value" id="particleCount">0</div>
+            </div>
+            <div class="stat-item">
+                <div class="stat-label">总生成数</div>
+                <div class="stat-value" id="totalCount">0</div>
+            </div>
+            <div class="stat-item">
+                <div class="stat-label">FPS</div>
+                <div class="stat-value" id="fps">60</div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        class ParticleSystem {
+            constructor() {
+                this.canvas = document.getElementById('canvas');
+                this.ctx = this.canvas.getContext('2d');
+                this.particles = [];
+                this.totalCreated = 0;
+                this.lastTime = performance.now();
+                this.fps = 60;
+
+                this.resize();
+                window.addEventListener('resize', () => this.resize());
+                this.animate();
+            }
+
+            resize() {
+                this.canvas.width = window.innerWidth;
+                this.canvas.height = window.innerHeight;
+            }
+
+            createParticle(config) {
+                this.particles.push(config);
+                this.totalCreated++;
+            }
+
+            animate() {
+                const now = performance.now();
+                const delta = now - this.lastTime;
+                this.fps = Math.round(1000 / delta);
+                this.lastTime = now;
+
+                this.ctx.clearRect(0, 0, this.canvas.width, this.canvas.height);
+
+                for (let i = this.particles.length - 1; i >= 0; i--) {
+                    const p = this.particles[i];
+
+                    p.x += p.vx;
+                    p.y += p.vy;
+                    p.vy += p.gravity || 0;
+                    p.life--;
+                    p.alpha = p.life / p.maxLife;
+
+                    if (p.life <= 0) {
+                        this.particles.splice(i, 1);
+                        continue;
+                    }
+
+                    this.ctx.save();
+                    this.ctx.globalAlpha = p.alpha;
+
+                    if (p.type === 'emoji') {
+                        this.ctx.font = `${p.size}px Arial`;
+                        this.ctx.fillText(p.emoji, p.x, p.y);
+                    } else if (p.type === 'circle') {
+                        this.ctx.fillStyle = p.color;
+                        this.ctx.beginPath();
+                        this.ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+                        this.ctx.fill();
+                    } else if (p.type === 'rect') {
+                        this.ctx.fillStyle = p.color;
+                        this.ctx.fillRect(p.x, p.y, p.size, p.size);
+                    }
+
+                    this.ctx.restore();
+                }
+
+                this.updateStats();
+                requestAnimationFrame(() => this.animate());
+            }
+
+            updateStats() {
+                document.getElementById('particleCount').textContent = this.particles.length;
+                document.getElementById('totalCount').textContent = this.totalCreated;
+                document.getElementById('fps').textContent = this.fps;
+            }
+
+            like() {
+                const x = Math.random() * this.canvas.width;
+                const emojis = ['❤️', '💕', '💖', '💗', '💓', '💝'];
+
+                for (let i = 0; i < 5; i++) {
+                    setTimeout(() => {
+                        this.createParticle({
+                            type: 'emoji',
+                            emoji: emojis[Math.floor(Math.random() * emojis.length)],
+                            x: x + (Math.random() - 0.5) * 100,
+                            y: this.canvas.height,
+                            vx: (Math.random() - 0.5) * 2,
+                            vy: -5 - Math.random() * 3,
+                            gravity: 0.1,
+                            size: 30 + Math.random() * 20,
+                            life: 100,
+                            maxLife: 100,
+                            alpha: 1
+                        });
+                    }, i * 100);
+                }
+            }
+
+            redPacketRain() {
+                for (let i = 0; i < 30; i++) {
+                    setTimeout(() => {
+                        this.createParticle({
+                            type: 'emoji',
+                            emoji: '🧧',
+                            x: Math.random() * this.canvas.width,
+                            y: -50,
+                            vx: (Math.random() - 0.5) * 2,
+                            vy: 2 + Math.random() * 3,
+                            gravity: 0.1,
+                            size: 40,
+                            life: 200,
+                            maxLife: 200,
+                            alpha: 1
+                        });
+                    }, i * 100);
+                }
+            }
+
+            fireworks() {
+                const x = Math.random() * this.canvas.width;
+                const y = this.canvas.height * 0.3 + Math.random() * this.canvas.height * 0.3;
+                const colors = ['#ff0000', '#00ff00', '#0000ff', '#ffff00', '#ff00ff', '#00ffff'];
+                const color = colors[Math.floor(Math.random() * colors.length)];
+
+                for (let i = 0; i < 50; i++) {
+                    const angle = (Math.PI * 2 * i) / 50;
+                    const speed = 5 + Math.random() * 3;
+
+                    this.createParticle({
+                        type: 'circle',
+                        x: x,
+                        y: y,
+                        vx: Math.cos(angle) * speed,
+                        vy: Math.sin(angle) * speed,
+                        gravity: 0.2,
+                        color: color,
+                        size: 3 + Math.random() * 3,
+                        life: 60,
+                        maxLife: 60,
+                        alpha: 1
+                    });
+                }
+            }
+
+            confetti() {
+                const colors = ['#ff0000', '#00ff00', '#0000ff', '#ffff00', '#ff00ff', '#00ffff', '#ffa500'];
+
+                for (let i = 0; i < 100; i++) {
+                    this.createParticle({
+                        type: 'rect',
+                        x: this.canvas.width / 2,
+                        y: this.canvas.height / 2,
+                        vx: (Math.random() - 0.5) * 15,
+                        vy: (Math.random() - 0.5) * 15 - 5,
+                        gravity: 0.3,
+                        color: colors[Math.floor(Math.random() * colors.length)],
+                        size: 8 + Math.random() * 8,
+                        life: 100,
+                        maxLife: 100,
+                        alpha: 1
+                    });
+                }
+            }
+
+            stars() {
+                for (let i = 0; i < 50; i++) {
+                    this.createParticle({
+                        type: 'emoji',
+                        emoji: ['⭐', '✨', '💫'][Math.floor(Math.random() * 3)],
+                        x: Math.random() * this.canvas.width,
+                        y: Math.random() * this.canvas.height,
+                        vx: 0,
+                        vy: 0,
+                        gravity: 0,
+                        size: 20 + Math.random() * 30,
+                        life: 60,
+                        maxLife: 60,
+                        alpha: 1
+                    });
+                }
+            }
+
+            snow() {
+                for (let i = 0; i < 50; i++) {
+                    setTimeout(() => {
+                        this.createParticle({
+                            type: 'emoji',
+                            emoji: '❄️',
+                            x: Math.random() * this.canvas.width,
+                            y: -50,
+                            vx: (Math.random() - 0.5) * 1,
+                            vy: 1 + Math.random() * 2,
+                            gravity: 0,
+                            size: 20 + Math.random() * 20,
+                            life: 300,
+                            maxLife: 300,
+                            alpha: 1
+                        });
+                    }, i * 50);
+                }
+            }
+        }
+
+        const effects = new ParticleSystem();
+    </script>
+</body>
+</html>

@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>轮播图 - Carousel</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); min-height: 100vh; padding: 20px; }
+        .container { max-width: 1000px; margin: 0 auto; }
+        .header { text-align: center; color: white; margin-bottom: 30px; }
+        .title { font-size: clamp(1.8rem, 5vw, 2.5rem); font-weight: 700; margin-bottom: 10px; }
+        .carousel-wrapper { background: white; border-radius: 15px; padding: 30px; box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3); }
+        .carousel { position: relative; width: 100%; height: 400px; overflow: hidden; border-radius: 10px; }
+        .carousel-track { display: flex; height: 100%; transition: transform 0.5s ease; }
+        .carousel-slide { min-width: 100%; height: 100%; display: flex; align-items: center; justify-content: center; font-size: 3rem; font-weight: 700; color: white; }
+        .carousel-btn { position: absolute; top: 50%; transform: translateY(-50%); background: rgba(255, 255, 255, 0.9); border: none; border-radius: 50%; width: 50px; height: 50px; cursor: pointer; font-size: 1.5rem; transition: all 0.3s ease; z-index: 10; }
+        .carousel-btn:hover { background: white; transform: translateY(-50%) scale(1.1); }
+        .carousel-btn.prev { left: 20px; }
+        .carousel-btn.next { right: 20px; }
+        .carousel-indicators { position: absolute; bottom: 20px; left: 50%; transform: translateX(-50%); display: flex; gap: 10px; }
+        .indicator { width: 12px; height: 12px; border-radius: 50%; background: rgba(255, 255, 255, 0.5); cursor: pointer; transition: all 0.3s ease; }
+        .indicator.active { background: white; width: 30px; border-radius: 6px; }
+        .carousel-info { text-align: center; margin-top: 20px; color: #7f8c8d; font-size: 0.9rem; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1 class="title">🎠 轮播图</h1>
+            <p style="opacity: 0.9;">自动播放的图片轮播组件</p>
+        </div>
+        <div class="carousel-wrapper">
+            <div class="carousel" id="carousel">
+                <div class="carousel-track" id="track">
+                    <div class="carousel-slide" style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);">幻灯片 1</div>
+                    <div class="carousel-slide" style="background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);">幻灯片 2</div>
+                    <div class="carousel-slide" style="background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);">幻灯片 3</div>
+                    <div class="carousel-slide" style="background: linear-gradient(135deg, #43e97b 0%, #38f9d7 100%);">幻灯片 4</div>
+                    <div class="carousel-slide" style="background: linear-gradient(135deg, #fa709a 0%, #fee140 100%);">幻灯片 5</div>
+                </div>
+                <button class="carousel-btn prev" onclick="carousel.prev()">‹</button>
+                <button class="carousel-btn next" onclick="carousel.next()">›</button>
+                <div class="carousel-indicators" id="indicators"></div>
+            </div>
+            <div class="carousel-info">自动播放中 | 每 3 秒切换</div>
+        </div>
+    </div>
+    <script>
+        class Carousel {
+            constructor() {
+                this.track = document.getElementById('track');
+                this.indicators = document.getElementById('indicators');
+                this.slides = this.track.children;
+                this.currentIndex = 0;
+                this.autoplayInterval = null;
+                this.init();
+            }
+
+            init() {
+                // Create indicators
+                for (let i = 0; i < this.slides.length; i++) {
+                    const indicator = document.createElement('div');
+                    indicator.className = 'indicator' + (i === 0 ? ' active' : '');
+                    indicator.addEventListener('click', () => this.goToSlide(i));
+                    this.indicators.appendChild(indicator);
+                }
+
+                this.startAutoplay();
+            }
+
+            goToSlide(index) {
+                this.currentIndex = index;
+                this.track.style.transform = `translateX(-${index * 100}%)`;
+
+                // Update indicators
+                Array.from(this.indicators.children).forEach((indicator, i) => {
+                    indicator.classList.toggle('active', i === index);
+                });
+            }
+
+            next() {
+                this.currentIndex = (this.currentIndex + 1) % this.slides.length;
+                this.goToSlide(this.currentIndex);
+            }
+
+            prev() {
+                this.currentIndex = (this.currentIndex - 1 + this.slides.length) % this.slides.length;
+                this.goToSlide(this.currentIndex);
+            }
+
+            startAutoplay() {
+                this.autoplayInterval = setInterval(() => this.next(), 3000);
+            }
+
+            stopAutoplay() {
+                clearInterval(this.autoplayInterval);
+            }
+        }
+
+        const carousel = new Carousel();
+
+        // Pause on hover
+        document.getElementById('carousel').addEventListener('mouseenter', () => carousel.stopAutoplay());
+        document.getElementById('carousel').addEventListener('mouseleave', () => carousel.startAutoplay());
+    </script>
+</body>
+</html>

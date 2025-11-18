@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>图片对比滑块 - Image Compare Slider</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+        .container {
+            max-width: 800px;
+            width: 100%;
+            text-align: center;
+        }
+        .title {
+            font-size: 2.5rem;
+            font-weight: 700;
+            color: white;
+            margin-bottom: 30px;
+        }
+        .compare-container {
+            position: relative;
+            width: 100%;
+            max-width: 700px;
+            margin: 0 auto;
+            overflow: hidden;
+            border-radius: 15px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+        }
+        .image-wrapper {
+            position: relative;
+            width: 100%;
+            padding-bottom: 66.67%;
+        }
+        .image-before,
+        .image-after {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-size: cover;
+            background-position: center;
+        }
+        .image-before {
+            background-image: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-size: 2rem;
+            font-weight: 700;
+        }
+        .image-after {
+            background-image: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+            clip-path: polygon(0 0, 50% 0, 50% 100%, 0 100%);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-size: 2rem;
+            font-weight: 700;
+        }
+        .slider {
+            position: absolute;
+            top: 0;
+            left: 50%;
+            width: 4px;
+            height: 100%;
+            background: white;
+            cursor: ew-resize;
+            transform: translateX(-50%);
+        }
+        .slider::before {
+            content: '';
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            width: 50px;
+            height: 50px;
+            background: white;
+            border-radius: 50%;
+            box-shadow: 0 0 0 4px rgba(255, 255, 255, 0.3);
+        }
+        .slider::after {
+            content: '⇔';
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            font-size: 1.5rem;
+            color: #667eea;
+            font-weight: 700;
+        }
+        .label {
+            position: absolute;
+            top: 20px;
+            padding: 8px 16px;
+            background: rgba(255, 255, 255, 0.9);
+            border-radius: 20px;
+            font-weight: 600;
+            color: #333;
+            font-size: 0.9rem;
+        }
+        .label-before {
+            left: 20px;
+        }
+        .label-after {
+            right: 20px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1 class="title">🖼️ 图片对比滑块</h1>
+
+        <div class="compare-container" id="compareContainer">
+            <div class="image-wrapper">
+                <div class="image-before">优化前</div>
+                <div class="image-after" id="imageAfter">优化后</div>
+                <div class="slider" id="slider"></div>
+                <div class="label label-before">Before</div>
+                <div class="label label-after">After</div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        class ImageCompare {
+            constructor(containerId) {
+                this.container = document.getElementById(containerId);
+                this.slider = document.getElementById('slider');
+                this.imageAfter = document.getElementById('imageAfter');
+                this.isDragging = false;
+
+                this.setupEvents();
+            }
+
+            setupEvents() {
+                this.slider.addEventListener('mousedown', () => {
+                    this.isDragging = true;
+                });
+
+                document.addEventListener('mousemove', (e) => {
+                    if (!this.isDragging) return;
+                    this.updatePosition(e.clientX);
+                });
+
+                document.addEventListener('mouseup', () => {
+                    this.isDragging = false;
+                });
+
+                // 触摸事件
+                this.slider.addEventListener('touchstart', (e) => {
+                    this.isDragging = true;
+                    e.preventDefault();
+                });
+
+                document.addEventListener('touchmove', (e) => {
+                    if (!this.isDragging) return;
+                    this.updatePosition(e.touches[0].clientX);
+                    e.preventDefault();
+                });
+
+                document.addEventListener('touchend', () => {
+                    this.isDragging = false;
+                });
+
+                // 点击容器直接跳转
+                this.container.addEventListener('click', (e) => {
+                    if (e.target !== this.slider) {
+                        this.updatePosition(e.clientX);
+                    }
+                });
+            }
+
+            updatePosition(clientX) {
+                const rect = this.container.getBoundingClientRect();
+                let x = clientX - rect.left;
+
+                // 限制范围
+                x = Math.max(0, Math.min(x, rect.width));
+
+                const percentage = (x / rect.width) * 100;
+
+                this.slider.style.left = percentage + '%';
+                this.imageAfter.style.clipPath = `polygon(0 0, ${percentage}% 0, ${percentage}% 100%, 0 100%)`;
+            }
+        }
+
+        new ImageCompare('compareContainer');
+    </script>
+</body>
+</html>

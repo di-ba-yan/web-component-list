@@ -1,0 +1,264 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>模态框组件 - Modal Dialog</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container { max-width: 1200px; margin: 0 auto; }
+
+        .header {
+            text-align: center;
+            color: white;
+            margin-bottom: 30px;
+        }
+
+        .title {
+            font-size: clamp(1.8rem, 5vw, 2.5rem);
+            font-weight: 700;
+            margin-bottom: 10px;
+        }
+
+        .demo-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 20px;
+        }
+
+        .demo-btn {
+            padding: 15px 25px;
+            background: white;
+            border: none;
+            border-radius: 10px;
+            font-size: 1.1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.2);
+        }
+
+        .demo-btn:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 6px 20px rgba(0, 0, 0, 0.3);
+        }
+
+        .modal-overlay {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.6);
+            z-index: 1000;
+            animation: fadeIn 0.3s ease;
+        }
+
+        .modal-overlay.active { display: flex; justify-content: center; align-items: center; }
+
+        .modal {
+            background: white;
+            border-radius: 15px;
+            max-width: 500px;
+            width: 90%;
+            max-height: 80vh;
+            overflow-y: auto;
+            animation: slideDown 0.3s ease;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+        }
+
+        @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+        @keyframes slideDown { from { transform: translateY(-50px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
+
+        .modal-header {
+            padding: 25px;
+            border-bottom: 2px solid #f0f0f0;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .modal-title { font-size: 1.5rem; font-weight: 700; color: #2c3e50; }
+
+        .modal-close {
+            background: none;
+            border: none;
+            font-size: 1.8rem;
+            color: #95a5a6;
+            cursor: pointer;
+            line-height: 1;
+            padding: 5px 10px;
+            transition: all 0.2s ease;
+        }
+
+        .modal-close:hover { color: #e74c3c; transform: rotate(90deg); }
+
+        .modal-body {
+            padding: 25px;
+            color: #555;
+            line-height: 1.8;
+        }
+
+        .modal-footer {
+            padding: 20px 25px;
+            border-top: 2px solid #f0f0f0;
+            display: flex;
+            gap: 10px;
+            justify-content: flex-end;
+        }
+
+        .btn {
+            padding: 10px 20px;
+            border: none;
+            border-radius: 6px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+
+        .btn-primary:hover { transform: translateY(-2px); box-shadow: 0 4px 12px rgba(102, 126, 234, 0.4); }
+
+        .btn-secondary { background: #e0e0e0; color: #555; }
+        .btn-secondary:hover { background: #d0d0d0; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1 class="title">💬 模态框组件</h1>
+            <p style="opacity: 0.9;">多种样式的弹出对话框</p>
+        </div>
+
+        <div class="demo-grid">
+            <button class="demo-btn" onclick="openModal('modal1')">📢 基础模态框</button>
+            <button class="demo-btn" onclick="openModal('modal2')">✅ 确认对话框</button>
+            <button class="demo-btn" onclick="openModal('modal3')">📝 表单模态框</button>
+            <button class="demo-btn" onclick="openModal('modal4')">📄 内容模态框</button>
+        </div>
+    </div>
+
+    <!-- Modal 1 -->
+    <div class="modal-overlay" id="modal1">
+        <div class="modal">
+            <div class="modal-header">
+                <div class="modal-title">欢迎</div>
+                <button class="modal-close" onclick="closeModal('modal1')">✕</button>
+            </div>
+            <div class="modal-body">
+                这是一个基础的模态框示例。您可以在这里放置任何内容，包括文本、图片、表单等。
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-secondary" onclick="closeModal('modal1')">关闭</button>
+                <button class="btn btn-primary" onclick="closeModal('modal1')">确定</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal 2 -->
+    <div class="modal-overlay" id="modal2">
+        <div class="modal">
+            <div class="modal-header">
+                <div class="modal-title">确认删除</div>
+                <button class="modal-close" onclick="closeModal('modal2')">✕</button>
+            </div>
+            <div class="modal-body">
+                您确定要删除这个项目吗？此操作无法撤销。
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-secondary" onclick="closeModal('modal2')">取消</button>
+                <button class="btn btn-primary" onclick="alert('已删除'); closeModal('modal2')">确认删除</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal 3 -->
+    <div class="modal-overlay" id="modal3">
+        <div class="modal">
+            <div class="modal-header">
+                <div class="modal-title">填写信息</div>
+                <button class="modal-close" onclick="closeModal('modal3')">✕</button>
+            </div>
+            <div class="modal-body">
+                <div style="margin-bottom: 15px;">
+                    <label style="display: block; margin-bottom: 5px; font-weight: 600;">姓名</label>
+                    <input type="text" style="width: 100%; padding: 10px; border: 2px solid #e0e0e0; border-radius: 6px; font-size: 1rem;">
+                </div>
+                <div>
+                    <label style="display: block; margin-bottom: 5px; font-weight: 600;">邮箱</label>
+                    <input type="email" style="width: 100%; padding: 10px; border: 2px solid #e0e0e0; border-radius: 6px; font-size: 1rem;">
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-secondary" onclick="closeModal('modal3')">取消</button>
+                <button class="btn btn-primary" onclick="alert('已提交'); closeModal('modal3')">提交</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal 4 -->
+    <div class="modal-overlay" id="modal4">
+        <div class="modal">
+            <div class="modal-header">
+                <div class="modal-title">服务条款</div>
+                <button class="modal-close" onclick="closeModal('modal4')">✕</button>
+            </div>
+            <div class="modal-body" style="max-height: 400px; overflow-y: auto;">
+                <h3 style="margin-bottom: 10px;">用户协议</h3>
+                <p style="margin-bottom: 15px;">欢迎使用我们的服务。使用本服务前，请仔细阅读以下条款。</p>
+                <h4 style="margin: 15px 0 10px 0;">1. 服务说明</h4>
+                <p>本服务提供各种功能，帮助用户更好地完成工作。</p>
+                <h4 style="margin: 15px 0 10px 0;">2. 用户责任</h4>
+                <p>用户需要对自己的账号安全负责，不得将账号借给他人使用。</p>
+                <h4 style="margin: 15px 0 10px 0;">3. 隐私政策</h4>
+                <p>我们重视您的隐私，所有数据都经过加密处理。</p>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-secondary" onclick="closeModal('modal4')">拒绝</button>
+                <button class="btn btn-primary" onclick="alert('已同意'); closeModal('modal4')">同意</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        function openModal(id) {
+            document.getElementById(id).classList.add('active');
+        }
+
+        function closeModal(id) {
+            document.getElementById(id).classList.remove('active');
+        }
+
+        // Close on overlay click
+        document.querySelectorAll('.modal-overlay').forEach(overlay => {
+            overlay.addEventListener('click', (e) => {
+                if (e.target === overlay) {
+                    overlay.classList.remove('active');
+                }
+            });
+        });
+
+        // Close on ESC key
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape') {
+                document.querySelectorAll('.modal-overlay.active').forEach(modal => {
+                    modal.classList.remove('active');
+                });
+            }
+        });
+    </script>
+</body>
+</html>
