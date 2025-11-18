@@ -8,7 +8,7 @@
         * { margin: 0; padding: 0; box-sizing: border-box; }
         body {
             font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            background: linear-gradient(135deg, #f5f7fa 0%, #e3e7ed 100%);
             min-height: 100vh;
             display: flex;
             justify-content: center;
@@ -84,7 +84,7 @@
             transition: all 0.3s ease;
         }
         .btn-primary {
-            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            background: linear-gradient(135deg, #f5f7fa 0%, #e3e7ed 100%);
             color: white;
         }
         .btn-secondary {
@@ -291,7 +291,7 @@
                     this.ctx.arc(point.x, point.y, this.pointRadius, 0, Math.PI * 2);
 
                     if (point.selected) {
-                        this.ctx.fillStyle = '#667eea';
+                        this.ctx.fillStyle = '#3498db';
                         this.ctx.fill();
 
                         // 内圈
@@ -326,7 +326,7 @@
                         this.ctx.lineTo(currentPos.x, currentPos.y);
                     }
 
-                    this.ctx.strokeStyle = '#667eea';
+                    this.ctx.strokeStyle = '#3498db';
                     this.ctx.lineWidth = this.lineWidth;
                     this.ctx.lineCap = 'round';
                     this.ctx.lineJoin = 'round';

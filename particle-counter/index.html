@@ -8,7 +8,7 @@
         * { margin: 0; padding: 0; box-sizing: border-box; }
         body {
             font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            background: linear-gradient(135deg, #f5f7fa 0%, #e3e7ed 100%);
             min-height: 100vh;
             display: flex;
             justify-content: center;
@@ -23,9 +23,8 @@
             text-align: center;
             font-size: 3rem;
             font-weight: 700;
-            color: white;
+            color: #2c3e50;
             margin-bottom: 50px;
-            text-shadow: 0 4px 8px rgba(0, 0, 0, 0.3);
         }
         .stats-grid {
             display: grid;
@@ -60,7 +59,7 @@
         .stat-number {
             font-size: 4rem;
             font-weight: 700;
-            color: #667eea;
+            color: #3498db;
             margin-bottom: 10px;
         }
         .stat-label {
@@ -80,7 +79,7 @@
         }
         .btn {
             background: white;
-            color: #667eea;
+            color: #3498db;
             border: none;
             padding: 15px 40px;
             font-size: 1.1rem;
@@ -239,7 +238,7 @@
             }
         }
 
-        const counter1 = new ParticleCounter('canvas1', 'users', 0, '#667eea');
+        const counter1 = new ParticleCounter('canvas1', 'users', 0, '#3498db');
         const counter2 = new ParticleCounter('canvas2', 'revenue', 0, '#f093fb');
         const counter3 = new ParticleCounter('canvas3', 'orders', 0, '#4facfe');
 
