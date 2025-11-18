@@ -10,6 +10,11 @@
 
   <!-- 组件页面 -->
   <url>
+    <loc>https://web.component.ninthfeast.com/clock/index.html</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
     <loc>https://web.component.ninthfeast.com/countdown/index.html</loc>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
